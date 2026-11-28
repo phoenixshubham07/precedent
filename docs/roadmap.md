@@ -18,8 +18,8 @@ Hour estimates assume one person per lane and are only for planning.
 
 | # | Item | Est. | Done when |
 |---|---|---|---|
-| 1.1 | Typed graph model; rule engine R1–R5 with justifying paths; rule assumptions as switchable constants | 3 h | Golden tests pass, including cycles and the Schema cases |
-| 1.2 | `aftershock benchmark`: batch run, CSV/JSON output, F1 scoring against a key | 1.5 h | Runs all 36 practice changes in under 1 s |
+| 1.1 ✅ | Typed graph model; rule engine R1–R5 with justifying paths; rule assumptions as switchable constants | 3 h | Golden tests pass, including cycles and the Schema cases |
+| 1.2 ✅ | `aftershock benchmark`: batch run, CSV/JSON output, F1 scoring against a key | 1.5 h | Runs all 36 practice changes in under 1 s |
 | 1.3 | Versioned REST API `/api/v1`: analyse a change, list components and changes, get paths | 1.5 h | OpenAPI docs complete; invalid input returns 4xx with a message |
 | 1.4 | What-if mitigations: re-run with an edge softened (timeout, fallback, circuit breaker) or removed; rank by reduction in exposure weighted by criticality tier | 2 h | Top three mitigations shown for any change |
 | 1.5 | Rollout ordering for incompatible changes: expand/contract plan with consumers migrated in dependency order | 1 h | Ordered plan shown for any incompatible change |

@@ -5,6 +5,31 @@ the reasoning, and anything learned. Newest entries first.
 
 ---
 
+## 2026-11-28: Rule engine and benchmark (roadmap 1.1, 1.2)
+
+**Built.** `model.py` (risk levels, typed edges, R4 edge rule, change-type parsing, `RuleConfig`),
+`graph.py` (indexed directed graph with deterministic edge order), `engine.py` (propagation),
+`benchmark.py` (batch run, CSV/JSON export, key loading, F1 scoring), and CLI commands `analyze`
+and `benchmark`.
+
+**Design change from the prototype.** The prototype used a max-heap widest-path search. The
+engine instead runs one breadth-first search per risk level, strongest first. With three levels
+this gives the same answers, and it is easier to prove correct: "risk ≥ t exactly when reachable
+using only edges ≥ t". It also returns the shortest justifying path. A lexicographic
+(level, hops) Dijkstra was considered for that, and rejected: the combined order is not
+isotonic, so it can return a non-shortest path on ties.
+
+**Verification.** 54 tests; engine coverage 100%. A brute-force oracle that enumerates every
+simple path agrees with the engine on all 36 practice changes under all four Q1 × Q2 rule
+interpretations.
+
+**Decision.** A looping path back through the changed component does not count, so a loop
+cannot bypass the first-hop contract filter. Recorded in rules.md.
+
+**Results.** 36 practice changes, 0 errors, 79 exposed pairs, 0.7 ms total.
+
+---
+
 ## 2026-11-28: Solo build order; container verified locally
 
 - The team is one developer for this event. The roadmap's four parallel lanes are replaced by a

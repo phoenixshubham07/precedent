@@ -37,12 +37,15 @@ states what we implement and why, and lists the question to put to the organizer
 4. On later hops, use every edge.
 5. Path risk = minimum edge risk along the path. Component risk = maximum path risk over all
    paths that reach it.
-6. A component is re-expanded only if its risk strictly improves. Risk takes one of three values
-   and never decreases, so traversal terminates on cyclic graphs.
+6. The root is never re-entered: a path that loops back to the changed component and leaves by a
+   different contract does not count.
+7. Cycles terminate because each search visits a component at most once.
 
 **Formal statement.** For root *r* and component *v*, risk(v) = max over valid paths *p* from
-*r* to *v* of min over edges *e* in *p* of level(e). This is the widest-path problem; a
-Dijkstra-style search with a max-heap solves it exactly.
+*r* to *v* of min over edges *e* in *p* of level(e). This is the widest-path problem. Because
+there are only three levels, risk(v) ≥ *t* exactly when *v* is reachable from *r* using only
+edges of level ≥ *t*, so three breadth-first searches solve it exactly (see
+[architecture.md](architecture.md), "Rule engine").
 
 ## Open questions for the organizers
 
@@ -63,5 +66,13 @@ Ask these at Checkpoint 1 and record the answers here.
    filter?** We assume they don't: both use R4 edge levels.
    *Answer:* pending.
 
-Until these are answered, each assumption is a single named constant in the engine, so it can be
-switched in one place and the benchmark re-run.
+Each assumption is one field of `RuleConfig` (`src/aftershock/model.py`) and one CLI flag, so a
+ruling can be applied on the spot during judging:
+
+| Question | Default | Switch |
+|---|---|---|
+| Q1 Schema mapping | `Data` | `--schema-contract {API,Data,Event,Auth,none}` |
+| Q2 Risk order | High > Degraded > Uncertain | `--uncertain-above-degraded` |
+| Q3 Root in output | not listed | `--include-root` |
+
+Q4 needs no switch: both change kinds already use the R4 edge levels.

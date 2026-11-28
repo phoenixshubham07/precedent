@@ -102,7 +102,8 @@ flowchart LR
 | Dataset ingest and validation (`aftershock.data`) | 0 | Built |
 | API skeleton (`/health`, `/ready`, `/version`), CLI | 0 | Built |
 | CI/CD pipelines | 0 | Built |
-| Rule engine, benchmark command, `/api/v1` | 1 | Prototype validated outside the repo; implementation next |
+| Rule engine (`aftershock.engine`), benchmark command (`aftershock.benchmark`) | 1 | Built and verified against a brute-force oracle |
+| `/api/v1` | 1 | Next |
 | What-if mitigations, rollout ordering | 1 | Planned |
 | Web UI | 1 | Planned |
 | Probabilistic layer, test planning | 2 | Planned |
@@ -142,11 +143,17 @@ Implements R1–R5 exactly as written in [rules.md](rules.md).
 
 - Each edge maps to a level: High, Degraded or Uncertain (R4).
 - Path risk = minimum level along the path; component risk = maximum over paths (R5).
-- This is the widest-path problem on a three-level ordered set, solved with a max-heap search
-  that only re-visits a node when its level strictly improves. Levels are finite and only
-  increase, so the search terminates on cyclic graphs.
+- This is the widest-path (bottleneck) problem. With only three levels it decomposes by
+  threshold: a component's risk is at least *t* exactly when it is reachable using only edges of
+  level ≥ *t*. The engine runs one breadth-first search per level, strongest first, and each
+  component takes the strongest level at which it is reached.
+- Each search keeps a visited set, so it terminates on cyclic graphs. Breadth-first order makes
+  the reported path the shortest one that earns the label. Cost is O(3 × (V + E)).
 - First hop filtered by contract type for incompatible changes (R2); later hops are not (R3).
-- Output per affected component: level, the winning path, direct or indirect.
+  The root is never re-entered, so a loop back through it cannot bypass the contract filter.
+- Output per affected component: level, the shortest justifying path, direct or indirect.
+- Verified against an independent brute-force oracle that enumerates every simple path, for all
+  36 practice changes under every rule interpretation (`tests/test_engine.py`).
 
 This layer alone produces benchmark answers. Nothing else changes its labels
 ([ADR 0002](decisions/0002-deterministic-core.md)).
