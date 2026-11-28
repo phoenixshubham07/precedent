@@ -15,28 +15,50 @@ precision, recall and F1 = 2PR / (P + R); two empty sets count as correct.
 | Handling unseen changes and cycles | 2 |
 | Useful mitigation / evidence | 1 |
 
-## Our benchmark harness (planned, milestone M1)
+## Benchmark harness (built)
 
-`aftershock benchmark` will:
+```bash
+# Evaluation day: run the jury's held-out inputs (xlsx or csv with change_id, component_id, change_type)
+aftershock benchmark --changes jury_inputs.xlsx --out runs/jury
 
-1. Run every change in an input workbook (the practice sheet, or the jury's held-out inputs on the
-   day) through the rule engine.
-2. Write results as CSV/JSON: `change_id, component_id, risk, hop, path`.
-3. When an answer key is supplied, report per-change precision, recall and F1 on exact
-   (component, risk) pairs and on component IDs alone, plus the overall mean.
+# If a key is available (change_id, component_id, risk; blank component = no impact)
+aftershock benchmark --changes jury_inputs.xlsx --key key.csv
+```
 
-There is no public answer key. We build one by hand-verifying a sample of practice changes
-against the rules and keep it in `tests/golden/`, covering:
+- Runs every change, writes `predictions.csv` (one row per exposed component, with path) and
+  `predictions.json`.
+- A bad row (unknown component, unknown change type) is reported and skipped; the rest still run.
+  `--strict` makes such rows fail the command.
+- With a key: per-change precision, recall and F1 on exact (component, risk) pairs and on
+  component IDs alone, with means. Both-empty is scored as correct, per the protocol.
+- Rule interpretations can be switched by flag if the organizers rule on an open question
+  ([rules.md](rules.md)).
 
-| Scenario | Example |
+**Current results on the 36 practice changes:** 0 input errors, 79 exposed (component, risk)
+pairs, 0.7 ms total engine time on a laptop.
+
+## Correctness evidence (built)
+
+There is no public answer key, so correctness is checked in two independent ways
+(`tests/test_engine.py`):
+
+1. **Brute-force oracle.** A separate implementation enumerates every simple path from the root
+   and takes the max-min level and the shortest hop count directly from the definition in R5. It
+   agrees with the engine on all 36 practice changes, under all four combinations of the Q1 and Q2
+   interpretations. Every reported path is also checked to be connected, to start at the root,
+   and to earn exactly the reported level.
+2. **One hand-built graph per rule**, small enough to verify by eye:
+
+| Scenario | Test |
 |---|---|
-| Unavailable root, large fan-out | CH013 (S006) |
-| Incompatible, single matching first hop | CH003 (S002, Event) |
-| Incompatible, no matching first-hop edge | empty result |
-| Schema incompatible | CH007, under each interpretation in rules.md |
-| Path through a cycle | built from the two back edges |
-| Mixed strengths on competing paths | strongest path must win |
-| Unknown component ID | clear error, no crash |
+| All nine strength × evidence combinations (R4) | `test_edge_risk` |
+| Direction provider → consumer (R1) | `test_impact_flows_provider_to_consumer_only` |
+| First-hop contract filter; Unavailable uses all contracts (R2) | `test_incompatible_filters_first_hop_by_contract`, `test_unavailable_uses_every_first_hop_contract` |
+| Any contract after the first hop (R3) | `test_after_first_hop_any_contract_propagates` |
+| Weakest link; strongest path wins even when longer (R5) | `test_path_risk_is_weakest_link`, `test_strongest_path_wins_even_if_longer` |
+| Cycles terminate, including loops through the root | `test_cycles_terminate`, `test_loop_back_through_root_does_not_bypass_contract_filter` |
+| Schema mapping, risk order, root listing switchable | `test_schema_mapping_is_configurable`, `test_risk_order_is_configurable`, `test_root_reported_only_when_configured` |
+| Unknown component or change type | clear error, no crash |
 
 ## Probabilistic layer (planned, milestone M3)
 

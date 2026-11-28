@@ -125,8 +125,12 @@ python -m venv .venv
 # Windows: .venv\Scripts\activate    macOS/Linux: source .venv/bin/activate
 pip install -e ".[dev]"
 
-aftershock summary          # validate the dataset and print row counts
-aftershock serve            # API on http://127.0.0.1:8000  (docs at /docs)
+aftershock summary                          # validate the dataset and print row counts
+aftershock analyze S006 Unavailable         # blast radius of one change, with paths
+aftershock analyze S002 "API incompatible" --json
+aftershock benchmark                        # run all practice changes -> runs/benchmark/
+aftershock benchmark --changes jury.xlsx --key key.csv   # unseen inputs, scored
+aftershock serve                            # API on http://127.0.0.1:8000  (docs at /docs)
 ```
 
 ### Run with Docker
