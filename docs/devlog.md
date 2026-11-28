@@ -4,6 +4,42 @@ A dated record of what was done and why. Newest entries first.
 
 ---
 
+## 2026-11-28: Web UI with time travel (roadmap step 6, cut line A reached)
+
+**Built.** A dependency-free web UI served by the API: answer card with evidence and
+confidence, a time-travel timeline of every dated record, a record viewer, free-text questions,
+and a role comparison panel. New endpoints: `/projects/{id}/events` and `/roles`; the state
+endpoint now includes the composed answer text. Deliberately offline-capable: no CDN or remote
+assets, so venue Wi-Fi cannot break the demo.
+
+**Verified in a real browser.** Playwright drives headless Chromium through five scenarios, now
+permanent tests that run in their own CI job. Screenshots were reviewed by eye as well.
+
+**Bugs found by the browser tests, all fixed:**
+
+1. **Restricted content shown to a less privileged viewer.** The role comparison panel showed
+   the Manager's answer for a restricted project while viewing as Staff. Fixed by comparing only
+   with roles of equal or narrower access (`/api/v1/roles`), with a test asserting that nothing
+   restricted appears anywhere on the Staff page.
+2. **Stale answers from out-of-order responses.** Fast slider drags could let an older response
+   overwrite a newer one. Fixed with request sequencing; a test sweeps the slider through 40
+   positions and checks the final answer.
+3. **Markers not clickable.** The time cursor overlay intercepted clicks. Fixed with
+   `pointer-events: none`.
+4. **A literal "null" on screen**, from passing `null` to `replaceChildren`. Fixed by filtering.
+
+Overlapping markers on the same day (revision and meeting) are now nudged apart.
+
+**Limitation recorded.** The role is caller-chosen (demo stand-in for authentication); signed
+role tokens added as roadmap step 13b.
+
+**CI.** The first push to GitHub ran green for lint, tests (including PostgreSQL) and the
+container smoke test. Image publishing then failed at GitHub's artifact attestation, which is
+unavailable for private user-owned repositories. The attestation step now runs only when the
+repository is public; the image still carries buildx SBOM and provenance.
+
+---
+
 ## 2026-11-28: PostgreSQL with row-level security (roadmap step 5)
 
 **Built.** Schema with pgvector and full-text columns; row-level security on `records` and

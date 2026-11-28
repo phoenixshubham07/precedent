@@ -12,9 +12,10 @@ circulating but was never approved. Every answer respects the asker's access rig
 Built by Team Netrunners for INNOVEDAM 2026, track **PS-01 "The Missing Context"**. All data is
 synthetic.
 
-> **Status:** the ledger, question answering, benchmark, CLI, API and PostgreSQL storage with
-> row-level security are built and verified (900/900 on an independent metadata-derived suite,
-> on both backends). The UI and model layers are next; see [docs/roadmap.md](docs/roadmap.md).
+> **Status:** the ledger, question answering, benchmark, CLI, API, PostgreSQL storage with
+> row-level security, and the web UI are built and verified (900/900 on an independent
+> metadata-derived suite on both backends; browser tests for the UI). The model layers are next;
+> see [docs/roadmap.md](docs/roadmap.md).
 
 ## Example
 
@@ -28,6 +29,12 @@ Sources: D003, N001.
 Not approved, do not act on: Friday 20:00 (M011, M019, D004, M003).
 Outdated values still repeated: Friday 18:00 (D005, M010, M018, M002).
 ```
+
+![Precedent web UI: approved value with rationale and sources, unapproved and outdated values flagged, a time-travel timeline of every record, and the same answer for roles with equal or less access](docs/img/ui-current.png)
+
+Drag the timeline back to before the decision and the answer changes to what was true then:
+
+![The same project at an earlier time: nothing approved yet, a pending proposal shown as a proposal](docs/img/ui-time-travel.png)
 
 The same question, asked at other times or as other roles:
 
@@ -76,7 +83,7 @@ precedent ask "release window for Atlas checkout?" --role Staff --as-of 2026-08-
 precedent ask "Atlas checkout?" --role Manager --json
 precedent benchmark --self-check                    # practice queries + 900-case suite
 precedent benchmark --queries jury.xlsx             # evaluation day
-precedent serve                                     # API at http://127.0.0.1:8000/docs
+precedent serve                                     # UI at http://127.0.0.1:8000, API docs at /docs
 ```
 
 With Docker (PostgreSQL → one-shot setup and ingest → API):
@@ -106,7 +113,10 @@ when `PRECEDENT_TEST_ADMIN_URL` is set (see `.env.example`).
 
 | Endpoint | Purpose |
 |---|---|
+| `GET /` | Web UI |
 | `POST /api/v1/ask` | Answer a question as a role, as of a time, with full evidence |
+| `GET /api/v1/projects/{id}/events?role=` | Dated records with their classified acts (timeline) |
+| `GET /api/v1/roles?role=` | Roles with equal or narrower access than `role` |
 | `GET /api/v1/projects?role=` | Projects; decision topics only for projects the role may open |
 | `GET /api/v1/projects/{id}/state?role=&as_of=` | Full resolved decision state (timeline view) |
 | `GET /api/v1/records/{id}?role=` | One source record, only if the role may read it; hidden and missing records look the same |
@@ -151,9 +161,13 @@ That work is preserved at git tag `ps04-final`.
 
 ## Limitations
 
-The dataset is synthetic with deterministic patterns. Rule-based classification is exact on it;
-real organizational text would lean more on the learned classifier and retrieval layers, which
-are being added and evaluated separately.
+- **Roles are chosen by the caller.** The role picker and the `role` parameter stand in for
+  authentication. In production the role must come from the user's identity (for example a
+  signed token from the company's identity provider), never from the request. Signed role tokens
+  are on the roadmap.
+- The dataset is synthetic with deterministic patterns. Rule-based classification is exact on it;
+  real organizational text would lean more on the learned classifier and retrieval layers, which
+  are being added and evaluated separately.
 
 ## License
 

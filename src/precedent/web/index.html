@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Precedent</title>
+  <meta name="description" content="Organizational memory that knows what was decided, when, why, and who may know it.">
+  <link rel="stylesheet" href="app.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <span class="logo" aria-hidden="true">§</span>
+      <div>
+        <h1>Precedent</h1>
+        <p class="tagline">What was decided, when, why, and who may know.</p>
+      </div>
+    </div>
+    <div class="controls">
+      <div class="field">
+        <span class="label" id="role-label">Viewing as</span>
+        <div class="segmented" role="radiogroup" aria-labelledby="role-label" id="roles"></div>
+      </div>
+      <label class="field">
+        <span class="label">As of</span>
+        <span class="asof-row">
+          <input type="datetime-local" id="asof" step="60">
+          <button type="button" class="ghost" id="asof-now" title="Answer for the present moment">Now</button>
+        </span>
+      </label>
+    </div>
+  </header>
+
+  <div class="layout">
+    <nav class="sidebar" aria-label="Projects">
+      <h2 class="section-title">Projects</h2>
+      <ul id="projects" class="project-list"></ul>
+    </nav>
+
+    <main class="content">
+      <form id="ask-form" class="ask" autocomplete="off">
+        <label for="question" class="visually-hidden">Ask a question</label>
+        <input id="question" type="text"
+               placeholder="Ask about a decision, e.g. “What is the approved release window for Atlas checkout, and why did it change?”">
+        <button type="submit" class="primary">Ask</button>
+      </form>
+      <p id="parse-note" class="note" hidden></p>
+
+      <section id="answer" class="card" aria-live="polite">
+        <p class="empty">Pick a project or ask a question.</p>
+      </section>
+
+      <section class="card" id="timeline-card" hidden>
+        <div class="card-head">
+          <h2 class="card-title">Time travel</h2>
+          <p class="hint">Drag the slider, or click a record, to see what was true at that moment.</p>
+        </div>
+        <div id="timeline"></div>
+      </section>
+
+      <section class="card" id="compare-card" hidden>
+        <div class="card-head">
+          <h2 class="card-title">What roles with your access or less would see</h2>
+          <p class="hint">Access is enforced before retrieval: each role only ever receives the records it may read. You can never see what a more privileged role sees.</p>
+        </div>
+        <div id="compare" class="compare"></div>
+      </section>
+    </main>
+  </div>
+
+  <dialog id="record-dialog">
+    <form method="dialog" class="dialog-inner">
+      <div id="record-body"></div>
+      <div class="dialog-actions"><button class="ghost" value="close">Close</button></div>
+    </form>
+  </dialog>
+
+  <script src="app.js"></script>
+</body>
+</html>

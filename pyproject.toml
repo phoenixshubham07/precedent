@@ -27,6 +27,9 @@ dev = [
     "ruff>=0.6",
     "pre-commit>=3.7",
 ]
+e2e = [
+    "playwright>=1.45",
+]
 
 [project.scripts]
 precedent = "precedent.cli:main"

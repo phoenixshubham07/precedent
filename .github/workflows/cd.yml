@@ -61,7 +61,11 @@ jobs:
           provenance: mode=max
           cache-from: type=gha
           cache-to: type=gha,mode=max
+      # GitHub artifact attestations are unavailable for private user-owned repositories.
+      # The image already carries buildx SBOM and provenance; this adds a signed GitHub
+      # attestation once the repository is public.
       - name: Attest build provenance
+        if: ${{ !github.event.repository.private }}
         uses: actions/attest-build-provenance@v1
         with:
           subject-name: ${{ env.IMAGE }}
