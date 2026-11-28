@@ -260,3 +260,19 @@ def test_unanswerable_question_falls_back_to_search(page):
     page.click("#ask-form button[type=submit]")
     page.wait_for_selector("#answer .hits .hit")
     assert "Closest records you may read" in page.text_content("#answer .search .lead")
+
+
+def test_tabs_and_roles_work_from_the_keyboard(page):
+    value_is(page, "Tuesday 10:00")
+    page.focus('#roles [aria-checked="true"]')
+    page.keyboard.press("ArrowRight")
+    page.wait_for_function(
+        "document.querySelector('#roles [aria-checked=\"true\"]')?.textContent === 'Manager'"
+    )
+    assert page.evaluate("document.activeElement.textContent") == "Manager"
+    page.focus("#tab-decisions")
+    page.keyboard.press("ArrowRight")
+    page.wait_for_selector("#view-catchup:not([hidden])")
+    assert page.evaluate("document.activeElement.id") == "tab-catchup"
+    page.keyboard.press("End")
+    page.wait_for_selector("#view-handover:not([hidden])")
