@@ -13,6 +13,7 @@ The final assessment gives 8 minutes: 1 problem, 1 architecture, 3 live demo, 1 
 | App with models | `precedent serve --port 8000` (venv) | `curl localhost:8000/ready` shows `question_parser: ready`, `answer_verifier: ready` (about 1 minute after start) |
 | Browser | Open `http://localhost:8000`, zoom 110% | Atlas checkout shows Tuesday 10:00 |
 | Terminal for the unseen test | Venv active, in the repo | `precedent benchmark --self-check` prints 900/900 |
+| Slides | `http://localhost:8000/deck.html` in a second tab | Arrow keys move; slide 2 is the problem, slide 3 the architecture |
 | Fallback | `docs/img/*.png` open in a tab | If anything fails live, narrate from screenshots |
 
 The demo needs no internet. The UI has no external assets and all models are local.
@@ -28,12 +29,12 @@ The demo needs no internet. The UI has no external assets and all models are loc
 > A typical RAG system answers from exactly those records. And one leaked restricted answer
 > scores zero."
 
-Show the RAG shoot-out table (README, *Results*): RAG 10/20 current, 4/20 historical, 8 of 8
+Slide 2 of `/deck.html`, then the RAG shoot-out (slide 4): RAG 10/20 current, 4/20 historical, 8 of 8
 restricted cases leaked, even when the prompt tells it the user's role.
 
 ### 2. Architecture (1 min)
 
-Show the system diagram (README). Four sentences:
+Slide 3 of `/deck.html` (the README diagram is the backup). Four sentences:
 
 1. Access first: PostgreSQL row-level security returns only rows the viewer may read; with no role
    set, zero rows.

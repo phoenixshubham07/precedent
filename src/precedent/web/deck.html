@@ -1,0 +1,131 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Precedent: slides</title>
+  <meta name="description" content="Five slides for the problem and architecture minutes of the final assessment.">
+  <link rel="stylesheet" href="app.css">
+  <style>
+    body { overflow: hidden; }
+    .deck { height: 100vh; display: grid; grid-template-rows: 1fr auto; }
+    .slide { display: none; padding: 7vh 8vw 2vh; max-width: 1400px; margin: 0 auto; width: 100%; }
+    .slide.on { display: flex; flex-direction: column; justify-content: center; gap: 3.5vh; }
+    .kicker { font: 600 clamp(11px, 1.1vw, 15px)/1 var(--sans); letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); }
+    .slide h1, .slide h2 { font-family: var(--serif); font-weight: 600; letter-spacing: -0.015em; line-height: 1.1; }
+    .slide h1 { font-size: clamp(44px, 6.4vw, 96px); }
+    .slide h2 { font-size: clamp(30px, 3.6vw, 56px); max-width: 24ch; }
+    .slide p.big { font-family: var(--serif); font-size: clamp(20px, 2vw, 30px); line-height: 1.4; max-width: 44ch; color: var(--ink-2); }
+    .mark-big { color: var(--replaced); font-family: var(--serif); }
+    .figures { display: grid; grid-template-columns: repeat(3, 1fr); border-top: 2px solid var(--ink); }
+    .figures div { padding: 2.2vh 2vw 2.2vh 0; border-bottom: 1px solid var(--rule); }
+    .figures div + div { padding-left: 2vw; border-left: 1px solid var(--rule); }
+    .figures b { display: block; font-family: var(--serif); font-size: clamp(40px, 5vw, 78px); line-height: 1; font-weight: 600; }
+    .figures b.bad { color: var(--replaced); }
+    .figures b.good { color: var(--force); }
+    .figures span { font-size: clamp(14px, 1.25vw, 19px); color: var(--ink-2); display: block; margin-top: 1vh; max-width: 28ch; }
+    .flow { display: grid; grid-template-columns: repeat(4, 1fr); border-top: 2px solid var(--ink); }
+    .flow div { padding: 2vh 1.6vw 2vh 0; border-bottom: 1px solid var(--rule); }
+    .flow div + div { padding-left: 1.6vw; border-left: 1px solid var(--rule); }
+    .flow i { font: 500 clamp(12px, 1vw, 15px)/1 var(--mono); font-style: normal; color: var(--muted); }
+    .flow h3 { font-family: var(--serif); font-size: clamp(20px, 2vw, 30px); margin: 1vh 0 0.8vh; }
+    .flow p { font-size: clamp(13px, 1.15vw, 17px); color: var(--ink-2); }
+    table.res { border-collapse: collapse; font-size: clamp(15px, 1.4vw, 22px); width: 100%; max-width: 1100px; }
+    .res th { text-align: left; font-size: clamp(11px, 0.95vw, 14px); letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); border-bottom: 2px solid var(--ink); padding: 0 1vw 1vh 0; }
+    .res td { border-bottom: 1px solid var(--rule); padding: 1.3vh 1vw 1.3vh 0; }
+    .res td:last-child { font-family: var(--serif); font-weight: 600; }
+    .res .bad { color: var(--replaced); }
+    .res .good { color: var(--force); }
+    .foot { display: flex; justify-content: space-between; align-items: center; padding: 1.6vh 2.4vw; border-top: 1px solid var(--rule); font-size: 13px; color: var(--muted); }
+    .foot nav { display: flex; gap: 8px; }
+    @media print {
+      body { overflow: visible; }
+      .deck { height: auto; display: block; }
+      .slide { display: flex !important; flex-direction: column; justify-content: center; gap: 24px; height: 100vh; page-break-after: always; }
+      .foot { display: none; }
+    }
+  </style>
+</head>
+<body>
+  <main class="deck">
+    <div>
+      <section class="slide on" aria-label="Title">
+        <p class="kicker">INNOVEDAM 2026 · PS-01 The Missing Context · Team Netrunners</p>
+        <h1><span class="mark-big">§</span> Precedent</h1>
+        <p class="big">What was decided, when, why, and who may know. Organizational memory that tells you which records to ignore.</p>
+      </section>
+
+      <section class="slide" aria-label="The problem">
+        <p class="kicker">The problem, measured on the dataset</p>
+        <h2>Most of what search finds about a decision is wrong today.</h2>
+        <div class="figures">
+          <div><b class="bad">200 / 240</b><span>records that state a decision value do not match the decision in force</span></div>
+          <div><b class="bad">20 / 20</b><span>projects where the newest of those records is a wrong one</span></div>
+          <div><b class="bad">80</b><span>records contradicted a decision after it was made: people working from the old answer</span></div>
+        </div>
+        <p class="big">A typical RAG system answers from exactly those records, and filtering access in the prompt leaked every restricted answer we tried.</p>
+      </section>
+
+      <section class="slide" aria-label="How it works">
+        <p class="kicker">How it works</p>
+        <h2>The ledger decides. Models read and write, and are checked.</h2>
+        <div class="flow">
+          <div><i>01</i><h3>Access first</h3><p>PostgreSQL row-level security per request. No role set: zero rows. Nothing downstream sees past it.</p></div>
+          <div><i>02</i><h3>Classify acts</h3><p>Every record by what it does: decision, revision, proposal, unapproved, outdated echo, question.</p></div>
+          <div><i>03</i><h3>Replay as of T</h3><p>Authority, then supersession, at any moment. Conflicts reported, never guessed.</p></div>
+          <div><i>04</i><h3>Answer, show the noise</h3><p>Cited answer, every other record ranked, who still contradicts it, what changed while you were away.</p></div>
+        </div>
+        <p class="big">Fine-tuned FLAN-T5 reads the question. Qwen3-4B may rewrite the answer, kept only if HHEM-2.1 and a fact lock pass every sentence.</p>
+      </section>
+
+      <section class="slide" aria-label="Results">
+        <p class="kicker">Results</p>
+        <table class="res">
+          <thead><tr><th>Measure</th><th>Baseline</th><th>Precedent</th></tr></thead>
+          <tbody>
+            <tr><td>Current answers (20)</td><td class="bad">10 · typical RAG</td><td class="good">20</td></tr>
+            <tr><td>Historical answers (20)</td><td class="bad">4 · typical RAG</td><td class="good">20</td></tr>
+            <tr><td>Restricted questions leaked (8)</td><td class="bad">8 · even with role in prompt</td><td class="good">0</td></tr>
+            <tr><td>Unseen phrasing, held-out projects (456)</td><td>68.0% · rules</td><td class="good">99.1% · rules + FLAN-T5</td></tr>
+            <tr><td>Wrong values accepted by the verifier (30)</td><td class="bad">29 · HHEM-2.1 alone</td><td class="good">0 · + fact lock</td></tr>
+            <tr><td>Independent metadata suite</td><td></td><td class="good">900 / 900</td></tr>
+            <tr><td>Red-team attacks, every surface, both backends</td><td></td><td class="good">0 leaks</td></tr>
+          </tbody>
+        </table>
+      </section>
+
+      <section class="slide" aria-label="Next">
+        <p class="kicker">Built, and next</p>
+        <h2>Shipped as a product: API, UI, CLI, MCP server, signed role tokens, container image, CI/CD on every push.</h2>
+        <p class="big">Next: dense retrieval beside keyword search, a learned act classifier for messy real text, an identity provider for tokens, a faster parser runtime.</p>
+      </section>
+    </div>
+    <footer class="foot">
+      <span id="counter">1 / 5</span>
+      <span>← → to move · P to print · <a href="/" style="color:inherit">open the product</a></span>
+      <nav><button type="button" class="ghost" id="prev">Previous</button><button type="button" class="ghost" id="next">Next</button></nav>
+    </footer>
+  </main>
+  <script>
+    "use strict";
+    const slides = [...document.querySelectorAll(".slide")];
+    let at = Math.max(0, Math.min(slides.length - 1, Number(location.hash.slice(1)) - 1 || 0));
+    function show(i) {
+      at = Math.max(0, Math.min(slides.length - 1, i));
+      slides.forEach((s, j) => s.classList.toggle("on", j === at));
+      document.getElementById("counter").textContent = `${at + 1} / ${slides.length}`;
+      history.replaceState(null, "", `#${at + 1}`);
+    }
+    document.getElementById("prev").addEventListener("click", () => show(at - 1));
+    document.getElementById("next").addEventListener("click", () => show(at + 1));
+    document.addEventListener("keydown", (e) => {
+      if (["ArrowRight", "PageDown", " "].includes(e.key)) { e.preventDefault(); show(at + 1); }
+      if (["ArrowLeft", "PageUp"].includes(e.key)) { e.preventDefault(); show(at - 1); }
+      if (e.key === "Home") show(0);
+      if (e.key === "End") show(slides.length - 1);
+      if (e.key.toLowerCase() === "p") window.print();
+    });
+    show(at);
+  </script>
+</body>
+</html>
