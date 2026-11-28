@@ -59,6 +59,14 @@ jobs:
           cache: pip
       - run: pip install -e ".[dev]"
       - run: pytest --cov --cov-report=xml --cov-report=term --junitxml=junit.xml
+      - name: Red-team leak suite against PostgreSQL row-level security
+        env:
+          PRECEDENT_ADMIN_DATABASE_URL: postgresql://postgres:ci-password@localhost:5432/postgres
+          PRECEDENT_APP_DB_PASSWORD: ci-app-password
+          PRECEDENT_DATABASE_URL: postgresql://precedent_app:ci-app-password@localhost:5432/postgres
+        run: |
+          precedent db setup && precedent db ingest
+          pytest tests/test_redteam.py -q -p no:cacheprovider
       - uses: actions/upload-artifact@v4
         if: always()
         with:

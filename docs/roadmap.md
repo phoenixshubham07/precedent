@@ -39,7 +39,7 @@ and shows it, then adds depth that a chatbot does not have.
 | 12 | Handover pack for a departing employee | ✅ API, UI tab, MCP tool |
 | 13 | MCP server (`ask`, `timeline`, `handover`) with the caller's role enforced | ✅ role fixed at startup; prompt-injection test |
 | 13b | Signed role tokens: the API derives the role from a verified token, not a request parameter (demo mode keeps the picker) | |
-| 14 | Red-team leak suite in CI | |
+| 14 | Red-team leak suite in CI | ✅ 39 attacks x every surface; in-memory and PostgreSQL; 0 leaks |
 | 15 | Compose stack with GPU profile for models; confidence calibration | |
 | 16 | Submission: docs updated with measured numbers, release `v1.0.0`, demo rehearsed twice | |
 
