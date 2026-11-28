@@ -276,3 +276,49 @@ def test_tabs_and_roles_work_from_the_keyboard(page):
     assert page.evaluate("document.activeElement.id") == "tab-catchup"
     page.keyboard.press("End")
     page.wait_for_selector("#view-handover:not([hidden])")
+
+
+def test_the_demo_script_in_order(page):
+    """docs/demo.md, live-demo table, steps 1-8 in one session (the rewrite is reported
+    unavailable because models are off in tests)."""
+    # 1. The ruling.
+    value_is(page, "Tuesday 10:00")
+    assert "D003" in page.text_content("#answer .since")
+    # 2. What a search would have shown you.
+    page.wait_for_selector("#evidence-card:not([hidden]) .ev")
+    assert page.text_content("#evidence .ev-figure .num") == "2"
+    # 3. Still in circulation.
+    assert page.locator("#drift tbody tr").count() == 6
+    # 4. Time travel: first approval, then the proposal.
+    page.click('.marker[aria-label^="D002"]')
+    value_is(page, "Friday 18:00")
+    page.click('.marker[aria-label^="D001"]')
+    page.wait_for_function(
+        "document.querySelector('#answer .badge')?.textContent === 'No decision yet'"
+    )
+    # 5. Now, a restricted project, then the Manager role.
+    page.click("#asof-now")
+    page.click('#projects button:has-text("Ember mobile")')
+    page.wait_for_selector("#answer .badge.access_denied")
+    assert page.is_hidden("#evidence-card")
+    page.click('#roles button:has-text("Manager")')
+    value_is(page, "24-hour coverage")
+    # 6. Catch up, back as Staff.
+    page.click('#roles button:has-text("Staff")')
+    page.click("#tab-catchup")
+    page.wait_for_selector("#catchup .cu-entry")
+    assert "Ember mobile" not in page.text_content("#catchup")
+    # 7. A typo'd question with the plain-English toggle.
+    page.click("#tab-decisions")
+    page.check("#rewrite")
+    page.fill("#question", "retention period for becon analytics?")
+    page.click("#ask-form button[type=submit]")
+    value_is(page, "90 days")
+    page.wait_for_selector("#answer .verify")
+    # 8. Handover.
+    page.click("#tab-handover")
+    page.click('#roles button:has-text("Manager")')
+    page.click('#people button:has-text("Staff 01")')
+    page.wait_for_function(
+        "document.querySelector('#handover')?.textContent.includes('Knowledge that leaves with them')"
+    )
