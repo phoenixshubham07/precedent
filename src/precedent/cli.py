@@ -7,13 +7,14 @@ import json
 import os
 import sys
 import time
+from datetime import datetime
 
 from precedent import __version__
 from precedent.answer import ask
 from precedent.backend import DATABASE_URL_ENV
 from precedent.benchmark import evaluate_suite, load_queries, run, synthesize_suite, write_outputs
 from precedent.corpus import Corpus, UnknownRoleError
-from precedent.data import DatasetError, load_dataset
+from precedent.data import DatasetError, load_dataset, parse_timestamp
 from precedent.ledger import Ledger
 from precedent.serialize import answer_dict
 
@@ -49,6 +50,33 @@ def _cmd_ask(args: argparse.Namespace) -> int:
                 f"\n[{a.status}] confidence {a.state.confidence:.2f}: "
                 f"{'; '.join(a.state.confidence_reasons)}"
             )
+    return 0
+
+
+def _cmd_catchup(args: argparse.Namespace) -> int:
+    from precedent.insights import catch_up
+    from precedent.serialize import catch_up_dict
+
+    _, ledger = _build(args.dataset)
+    since = parse_timestamp(args.since, "since")
+    until = parse_timestamp(args.until, "until") if args.until else datetime.now()
+    cu = catch_up(ledger, args.role, since, until)
+    if args.json:
+        print(json.dumps(catch_up_dict(cu), indent=2))
+        return 0
+    window = f"{since:%Y-%m-%d %H:%M} and {until:%Y-%m-%d %H:%M}"
+    print(f"Changes visible to {cu.role} between {window}:")
+    for c in cu.changes:
+        before = c.before.current.value if c.before.current else c.before.status.value
+        after = c.after.current.value if c.after.current else c.after.status.value
+        topic = f"{c.after.project_name}, {c.after.attribute}"
+        print(f"- {topic}: {before} -> {after} ({c.kind.value})")
+        if c.after.rationale:
+            print(f"    why: {c.after.rationale}")
+        if c.drift:
+            names = sorted({d.author_name for d in c.drift})
+            print(f"    still contradicted afterwards by: {', '.join(names)}")
+    print(f"{len(cu.unchanged)} unchanged; {cu.not_visible} projects not visible to {cu.role}.")
     return 0
 
 
@@ -303,6 +331,14 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--json", action="store_true")
     p.add_argument("--no-model", action="store_true", help="parse with rules only")
     p.set_defaults(func=_cmd_ask)
+
+    p = sub.add_parser("catchup", help="what changed in visible decisions since a moment")
+    p.add_argument("--since", required=True, help="ISO timestamp, e.g. 2026-08-07")
+    p.add_argument("--until", help="ISO timestamp; default: now")
+    p.add_argument("--role", required=True, help="viewer role, e.g. Staff, Manager, External")
+    p.add_argument("--dataset")
+    p.add_argument("--json", action="store_true")
+    p.set_defaults(func=_cmd_catchup)
 
     p = sub.add_parser("benchmark", help="answer a query sheet (practice or jury)")
     p.add_argument("--queries", help="xlsx/csv with query_id, viewer_role, question, as_of")

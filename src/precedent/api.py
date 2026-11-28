@@ -23,8 +23,17 @@ from precedent.answer import Answer, ask, compose
 from precedent.corpus import Corpus, UnknownRoleError
 from precedent.data import DatasetError
 from precedent.handover import UnknownPersonError, build_handover
-from precedent.ledger import Ledger, Status
-from precedent.serialize import answer_dict, handover_dict, record_dict, state_dict
+from precedent.insights import catch_up, drift, evidence_profile
+from precedent.ledger import DecisionState, Ledger, Status
+from precedent.serialize import (
+    answer_dict,
+    catch_up_dict,
+    drift_list,
+    evidence_dict,
+    handover_dict,
+    record_dict,
+    state_dict,
+)
 
 T = TypeVar("T")
 OLLAMA_URL = "http://localhost:11434"
@@ -190,6 +199,8 @@ def ask_question(
         )
     )
     out = answer_dict(a)
+    if a.state is not None:
+        out["state"].update(_insights(ledger, a.state))
     if req.rewrite:
         out["rewrite"] = _rewrite_block(a, corpus)
     return out
@@ -233,7 +244,26 @@ def project_state(project_id: str, role: Viewer, as_of: datetime | None = None) 
     """The full resolved decision state plus the composed answer, for the timeline view."""
     _, ledger = _view(role)
     state = _guard(lambda: ledger.resolve(project_id, as_of or datetime.now(), role))
-    return {**state_dict(state), "answer": compose(state)}
+    return {**state_dict(state), "answer": compose(state), **_insights(ledger, state)}
+
+
+def _insights(ledger: Ledger, state: DecisionState) -> dict[str, Any]:
+    """Evidence profile and drift: computed from the same role view as the answer."""
+    return {
+        "evidence": evidence_dict(evidence_profile(ledger, state)),
+        "drift": drift_list(drift(ledger, state)),
+    }
+
+
+@v1.get("/changes", tags=["knowledge"])
+def changes(role: Viewer, since: datetime, until: datetime | None = None) -> dict[str, Any]:
+    """Catch-up: what changed in every decision the role may see between `since` and
+    `until` (default now). Projects the role may not open are counted, never described."""
+    _, ledger = _view(role)
+    end = until or datetime.now()
+    if end < since:
+        raise HTTPException(status_code=422, detail="`until` must not be earlier than `since`")
+    return catch_up_dict(_guard(lambda: catch_up(ledger, role, since, end)))
 
 
 @v1.get("/projects/{project_id}/events", tags=["knowledge"])

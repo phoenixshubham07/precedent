@@ -118,3 +118,86 @@ def handover_dict(pack: Any) -> dict[str, Any]:
         "outdated_repeats": items(pack.outdated_repeats),
         "meetings_chaired": items(pack.meetings_chaired),
     }
+
+
+def evidence_dict(profile: Any) -> dict[str, Any]:
+    return {
+        "total": profile.total,
+        "reliable": profile.reliable,
+        "counts": profile.counts,
+        "items": [
+            {
+                "record_id": i.record_id,
+                "kind": i.kind,
+                "act": i.act,
+                "value": i.value,
+                "at": _dt(i.at),
+                "author_id": i.author_id,
+                "author_name": i.author_name,
+                "standing": i.standing.value,
+            }
+            for i in profile.items
+        ],
+    }
+
+
+def drift_list(items: list[Any]) -> list[dict[str, Any]]:
+    return [
+        {
+            "record_id": d.record_id,
+            "at": _dt(d.at),
+            "author_id": d.author_id,
+            "author_name": d.author_name,
+            "value": d.value,
+            "kind": d.kind.value,
+            "since": _dt(d.since),
+            "hours_after": d.hours_after,
+        }
+        for d in items
+    ]
+
+
+def _brief(s: DecisionState) -> dict[str, Any]:
+    return {
+        "status": s.status.value,
+        "value": s.current.value if s.current else None,
+        "record_id": s.current.record_id if s.current else None,
+        "decided_at": _dt(s.current.decided_at) if s.current else None,
+    }
+
+
+def catch_up_dict(cu: Any) -> dict[str, Any]:
+    return {
+        "role": cu.role,
+        "since": _dt(cu.since),
+        "until": _dt(cu.until),
+        "not_visible": cu.not_visible,
+        "changes": [
+            {
+                "kind": c.kind.value,
+                "project_id": c.after.project_id,
+                "project_name": c.after.project_name,
+                "attribute": c.after.attribute,
+                "at": _dt(c.at),
+                "before": _brief(c.before),
+                "after": {
+                    **_brief(c.after),
+                    "rationale": c.after.rationale,
+                    "rationale_sources": c.after.rationale_sources,
+                },
+                "steps": [_view(v) for v in c.steps],
+                "drift": drift_list(c.drift),
+                "new_questions": c.new_questions,
+            }
+            for c in cu.changes
+        ],
+        "unchanged": [
+            {
+                "project_id": s.project_id,
+                "project_name": s.project_name,
+                "attribute": s.attribute,
+                **_brief(s),
+            }
+            for s in cu.unchanged
+        ],
+    }

@@ -41,6 +41,7 @@ def test_no_tool_accepts_a_role():
         "decision_state",
         "get_record",
         "handover_pack",
+        "catch_up_since",
     }
     for t in tools:
         assert "role" not in json.dumps(t.input_schema).lower(), t.name
@@ -97,3 +98,14 @@ def test_misconfigured_role_fails_at_startup(monkeypatch):
     monkeypatch.setenv(mcp_server.ROLE_ENV, "Superuser")
     with pytest.raises(KeyError, match="Superuser"):
         mcp_server.agent_role()
+
+
+def test_agent_catch_up_and_drift(monkeypatch):
+    out = call("catch_up_since", "Staff", monkeypatch, since="2026-08-07", until="2026-08-12")
+    assert out["viewed_as"] == "Staff" and out["not_visible"] == 4
+    atlas = next(c for c in out["changes"] if c["project_id"] == "P001")
+    assert atlas["kind"] == "changed" and atlas["after"]["value"] == "Tuesday 10:00"
+    state = call("decision_state", "Staff", monkeypatch, project_id="P001")
+    assert state["evidence"]["reliable"] == 2 and state["drift"][0]["record_id"] == "M010"
+    bad = call("catch_up_since", "Staff", monkeypatch, since="2026-08-12", until="2026-08-01")
+    assert "error" in bad

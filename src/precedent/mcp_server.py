@@ -27,7 +27,16 @@ from precedent import __version__, service
 from precedent.answer import ask
 from precedent.data import parse_timestamp
 from precedent.handover import UnknownPersonError, build_handover
-from precedent.serialize import answer_dict, handover_dict, record_dict, state_dict
+from precedent.insights import catch_up, drift, evidence_profile
+from precedent.serialize import (
+    answer_dict,
+    catch_up_dict,
+    drift_list,
+    evidence_dict,
+    handover_dict,
+    record_dict,
+    state_dict,
+)
 
 ROLE_ENV = "PRECEDENT_MCP_ROLE"
 DEFAULT_ROLE = "External"
@@ -88,10 +97,31 @@ def list_projects() -> dict[str, Any]:
 @mcp.tool()
 def decision_state(project_id: str, as_of: str | None = None) -> dict[str, Any]:
     """Full decision state of one project at a point in time: value, rationale, sources,
-    superseded history, unapproved alternatives, stale values and open items."""
+    superseded history, unapproved alternatives, stale values and open items. Also the
+    evidence profile (every record stating a value, ranked against the decision in force)
+    and drift (records written after a change that still contradict it)."""
     role = agent_role()
     _, ledger = service.backend().view(role)
-    return {"viewed_as": role, **state_dict(ledger.resolve(project_id, _as_of(as_of), role))}
+    state = ledger.resolve(project_id, _as_of(as_of), role)
+    return {
+        "viewed_as": role,
+        **state_dict(state),
+        "evidence": evidence_dict(evidence_profile(ledger, state)),
+        "drift": drift_list(drift(ledger, state)),
+    }
+
+
+@mcp.tool()
+def catch_up_since(since: str, until: str | None = None) -> dict[str, Any]:
+    """What changed in every decision this agent may see between `since` and `until`
+    (ISO timestamps; `until` defaults to now): new and changed decisions with reasons,
+    who is still repeating old values, and questions raised meanwhile."""
+    role = agent_role()
+    _, ledger = service.backend().view(role)
+    start, end = parse_timestamp(since, "since"), _as_of(until)
+    if end < start:
+        return {"viewed_as": role, "error": "`until` must not be earlier than `since`"}
+    return {"viewed_as": role, **catch_up_dict(catch_up(ledger, role, start, end))}
 
 
 @mcp.tool()
