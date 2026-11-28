@@ -131,8 +131,13 @@ precedent ask "release window for Atlas checkout?" --role Staff --as-of 2026-08-
 precedent ask "Atlas checkout?" --role Manager --json
 precedent benchmark --self-check                    # practice queries + 900-case suite
 precedent benchmark --queries jury.xlsx             # evaluation day
-precedent serve                                     # UI at http://127.0.0.1:8000, API docs at /docs
+precedent search "friday 20:00 atlas checkout" --role Staff         # every hit labelled
+precedent catchup --since 2026-08-07 --until 2026-08-12 --role Staff
+precedent serve       # UI at http://127.0.0.1:8000, slides at /deck.html, API docs at /docs
 ```
+
+The models are optional (`pip install -e ".[ml]"`, weights in `models/`, see
+[scripts/](scripts/)); without them the parser falls back to rules and the rewrite is withheld.
 
 With Docker (PostgreSQL → one-shot setup and ingest → API):
 
