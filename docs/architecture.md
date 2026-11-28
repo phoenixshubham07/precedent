@@ -87,10 +87,13 @@ flowchart LR
 | CLI, REST API v1 | Built |
 | PostgreSQL + pgvector + row-level security (`db/`), backend switch (`backend.py`) | Built; fails closed; matches in-memory on 900/900 |
 | Web UI with time-travel timeline (`web/`) | Built; browser-tested |
-| Fine-tuned FLAN-T5 question parser | Planned |
+| Fine-tuned FLAN-T5 question parser (`ml/parser_*`) | Built; 99.1% all-slot accuracy on held-out phrasing and projects |
+| Naive-RAG baseline (`ml/baseline.py`) | Built; see evaluation |
 | Hybrid retrieval, NLI classifier, LLM rewrite with HHEM verification | Planned |
 | Naive-RAG baseline and comparison | Planned |
-| Handover pack, MCP server, red-team leak suite | Planned |
+| Handover pack (`handover.py`), API and UI tab | Built |
+| MCP server (`mcp_server.py`), role fixed at startup | Built; tested in-process and over stdio |
+| Red-team leak suite | Planned |
 
 ## Components
 
@@ -208,6 +211,51 @@ frameworks, CDNs or build step, so the demo runs offline.
 stand in for identity. In production the role must be derived from a verified identity (for
 example a token from the organization's identity provider). Signed role tokens are roadmap step
 13b.
+
+### Question parser (fine-tuned FLAN-T5)
+
+`parse_question` reads a question into project, attribute and as-of time.
+
+1. **Rules first.** An exact project ID or name, an exact attribute and no unread date phrase
+   make the reading *confident*, and the model is not called.
+2. **Otherwise the model.** FLAN-T5-base, fine-tuned to output
+   `project=<name as written>; attribute=<canonical>; date=<ISO>; intent=<...>`.
+3. **Grounding.** The project the model names must occur in the question (exactly or as a close
+   match). Words it invented are dropped. A deterministic resolver maps the written name to a
+   project: ID, exact name, name inside the span, unique first word, then fuzzy match.
+4. **Fallback.** An invalid or missing model reading falls back to the rules, and so does any
+   model error. The API loads the model in a background thread at startup; until it is ready,
+   questions are parsed by rules (`/ready` reports `question_parser`).
+
+Training data (`ml/parser_data.py`): hand-written and Qwen3-generated templates, attribute
+synonyms, eight date formats, typos, IDs and partial names. Every training name, real or
+synthetic, is paired with a random attribute, so the model cannot infer the project from the
+attribute. Test examples use unseen templates on unseen projects.
+
+### Handover pack
+
+For a person, an as-of time and a reader's role, `build_handover` walks the person's records
+(authored documents, messages, chaired meetings, owned tasks) through the same classified
+claims and ledger used for answers:
+
+| Section | Rule |
+|---|---|
+| Decisions | Approved documents they authored; *in force* if it is the ledger's current decision, else *superseded* |
+| Open tasks | Their tasks with status Open or In progress; flagged if the source document has since been superseded |
+| Questions | Their questions, each with the decision that now answers it, or *open* if none exists |
+| Ideas never approved | Their proposals and alternatives whose value never appears in the approved history |
+| Outdated repeats | Their stale echoes of a value that differs from the approved one |
+| Knowledge concentration | Projects where every approved decision visible to the reader was authored by them |
+
+Records the reader may not read, or in projects the reader may not open, are excluded before
+any of this is computed, so restricted work leaves no trace, not even a count.
+
+### MCP server
+
+`precedent mcp` exposes the product to AI agents over the Model Context Protocol (stdio). The
+agent's role comes from `PRECEDENT_MCP_ROLE`, set by whoever deploys the agent, and is validated at
+startup. No tool has a role parameter, so nothing an agent reads or is told can change its access.
+The default is External, which can read nothing. Every result carries `viewed_as`.
 
 ### Planned components
 

@@ -6,7 +6,9 @@ PostgreSQL backend, the view holds only rows the database returned for the role.
 
 from __future__ import annotations
 
-from collections.abc import Callable
+import threading
+from collections.abc import AsyncIterator, Callable
+from contextlib import asynccontextmanager
 from datetime import datetime
 from importlib import resources
 from typing import Any, TypeVar
@@ -19,10 +21,22 @@ from precedent import __version__, service
 from precedent.answer import ask, compose
 from precedent.corpus import Corpus, UnknownRoleError
 from precedent.data import DatasetError
+from precedent.handover import UnknownPersonError, build_handover
 from precedent.ledger import Ledger
-from precedent.serialize import answer_dict, record_dict, state_dict
+from precedent.serialize import answer_dict, handover_dict, record_dict, state_dict
 
 T = TypeVar("T")
+
+
+@asynccontextmanager
+async def lifespan(_: FastAPI) -> AsyncIterator[None]:
+    # Load the question parser in the background so the first user does not wait for it.
+    # Until it is ready, and if it never loads, questions are parsed by the rules.
+    threading.Thread(
+        target=service.load_question_parser, name="parser-preload", daemon=True
+    ).start()
+    yield
+
 
 app = FastAPI(
     title="Precedent",
@@ -31,6 +45,7 @@ app = FastAPI(
         "Organizational memory that knows what was decided, when, why, and who may know it. "
         "Access control is applied before retrieval; answers cite their source records."
     ),
+    lifespan=lifespan,
 )
 
 
@@ -44,7 +59,11 @@ def health() -> dict[str, str]:
 def ready() -> dict[str, object]:
     """Readiness: the data source is reachable and loaded."""
     try:
-        return {"status": "ready", **service.backend().health()}
+        return {
+            "status": "ready",
+            **service.backend().health(),
+            "question_parser": service.parser_status(),
+        }
     except Exception as exc:  # any data-source failure means not ready
         raise HTTPException(status_code=503, detail=f"not ready: {exc}") from exc
 
@@ -90,7 +109,17 @@ def ask_question(req: AskRequest) -> dict[str, Any]:
     """Answer as of a point in time, as seen by a role, with sources and rationale."""
     corpus, ledger = _view(req.role)
     return _guard(
-        lambda: answer_dict(ask(req.question, corpus, ledger, req.role, req.as_of, req.project_id))
+        lambda: answer_dict(
+            ask(
+                req.question,
+                corpus,
+                ledger,
+                req.role,
+                req.as_of,
+                req.project_id,
+                model=service.question_parser(),
+            )
+        )
     )
 
 
@@ -166,6 +195,27 @@ def project_events(project_id: str, role: str) -> dict[str, Any]:
         "attributes": ledger.attributes.get(project_id, []),
         "events": events,
     }
+
+
+@v1.get("/people", tags=["handover"])
+def people(role: str) -> list[dict[str, Any]]:
+    """People in the organization (names and teams are not restricted)."""
+    corpus, _ = _view(role)
+    return [
+        {"person_id": pid, "name": p.get("name"), "team": p.get("team"), "role": p.get("role")}
+        for pid, p in sorted(corpus.people.items())
+    ]
+
+
+@v1.get("/people/{person_id}/handover", tags=["handover"])
+def handover(person_id: str, role: str, as_of: datetime | None = None) -> dict[str, Any]:
+    """Handover pack for a departing employee, limited to what `role` may read."""
+    corpus, ledger = _view(role)
+    try:
+        pack = build_handover(corpus, ledger, person_id, role, as_of or datetime.now())
+    except UnknownPersonError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+    return handover_dict(pack)
 
 
 @v1.get("/records/{record_id}", tags=["knowledge"])

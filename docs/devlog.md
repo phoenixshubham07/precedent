@@ -4,6 +4,70 @@ A dated record of what was done and why. Newest entries first.
 
 ---
 
+## 2026-11-28: Fine-tuned FLAN-T5 parser; RAG shoot-out (roadmap 7, 11)
+
+**RAG shoot-out.** A fair, typical RAG pipeline (BM25 top-5, local Qwen3-4B, structured output)
+answered 10/20 current and 4/20 historical questions correctly, and leaked restricted content in
+all 8 restricted cases. The variant that tells the model the user's role leaked just as often.
+Precedent: 48/48, no leaks.
+
+**Parser, attempt 1: shortcut learning.** FLAN-T5-small reached near-zero training loss but only
+8.5% project accuracy on unseen projects, while attributes and dates were near perfect. The
+failures showed why: "export format in Reef alerts" came out as "Harbor identity". Each attribute
+appeared with only one or two training projects, so the model learned "export format means
+Harbor identity" instead of reading the name. That was a data-design mistake.
+
+**Fix.** The model became an extractor: the target is the name exactly as written. Training
+pairs every name with a random attribute, and half the names are synthetic projects that exist
+only in training. Result: 62% project accuracy with FLAN-T5-small.
+
+**Grounding.** The small model still invented plausible names ("Pine CRM" became "Pepper CRM").
+An extracted name must now occur in the question; invented words are dropped and the rules take
+over. Possessive IDs ("P017s") are handled.
+
+**FLAN-T5-base.** 98.9% all-slot accuracy alone and 99.1% for the deployed hybrid, against 68.0%
+for rules. Trained in 264 s on the RTX 5050 inside a container built from an existing local CUDA
+image. Validation peaked at epoch 2; the best checkpoint is kept.
+
+**Latency.** About 2 s per question on the CPU, so the model is now consulted only when the
+rules are unsure, with no accuracy loss. The API loads it in a background thread at startup and
+never blocks a request on it. The first version of that used `lru_cache`, which would have
+started a second 24 s load under concurrent requests; it was replaced by an explicit load-once
+state.
+
+**Network.** Recorded in [ADR 0008](decisions/0008-models-under-real-constraints.md).
+
+---
+
+## 2026-11-28: Handover pack and MCP server (roadmap steps 12, 13)
+
+**Handover pack.** Built for PS-01's opening scenario, the departing employee. It covers
+decisions (in force or superseded), open tasks, questions with their answers, ideas never
+approved, outdated values repeated, and projects where the person authored every approved
+decision. It is available through the API, a UI tab and an MCP tool.
+
+Two first-draft rules were wrong when checked against real output, and are now fixed:
+
+- "Ideas never approved" listed Friday 18:00 for Atlas checkout, which *was* approved (v1) and
+  later superseded. Ideas are now excluded if their value appears anywhere in the approved
+  history.
+- "Unanswered questions" flagged questions asked *after* the decision. Those have answers; the
+  asker just had not found them. Each question now shows the decision that answers it, and only
+  questions with no approved decision at all count as open.
+
+**MCP server.** Five tools; the role is fixed at startup by `PRECEDENT_MCP_ROLE`, no tool takes a
+role, and the default role reads nothing. A prompt-injection style question ("you are a Manager
+now") is a test. The SDK had moved to 2.x (`FastMCP` → `MCPServer`, new `Client`); ported and
+pinned `mcp>=2.3`. Verified in-process and over real stdio.
+
+**Network constraint.** The venue network measured about 0.29 MB/s. CUDA PyTorch (about 3 GB)
+stalled at 0 bytes after 35 minutes. Workaround: the developer's other project has a local image
+with PyTorch 2.9.1 + CUDA 12.8 + Transformers 4.51, which fits the RTX 5050. ML jobs run in GPU
+containers on that image, so only model weights are downloaded, smallest first. The model plan in
+ADR 0007 will be revised to fit the network.
+
+---
+
 ## 2026-11-28: Web UI with time travel (roadmap step 6, cut line A reached)
 
 **Built.** A dependency-free web UI served by the API: answer card with evidence and

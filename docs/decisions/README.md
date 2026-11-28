@@ -10,3 +10,4 @@ an earlier one instead.
 | [0005](0005-switch-to-ps01.md) | Switch from PS-04 to PS-01 |
 | [0006](0006-ledger-is-the-source-of-truth.md) | The ledger decides; models assist and are verified |
 | [0007](0007-data-and-model-stack.md) | PostgreSQL + pgvector + row-level security; local models on the GPU |
+| [0008](0008-models-under-real-constraints.md) | Models chosen under real constraints; a fine-tuned FLAN-T5 parser |

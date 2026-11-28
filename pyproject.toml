@@ -17,6 +17,7 @@ dependencies = [
     "pydantic>=2.7",
     "psycopg[binary]>=3.2",
     "psycopg-pool>=3.2",
+    "mcp>=2.3",
 ]
 
 [project.optional-dependencies]
@@ -29,6 +30,14 @@ dev = [
 ]
 e2e = [
     "playwright>=1.45",
+]
+# Learned components. For an NVIDIA GPU install torch from the CUDA index first, e.g.
+#   pip install torch --index-url https://download.pytorch.org/whl/cu128
+ml = [
+    "torch>=2.7",
+    "transformers>=4.44",
+    "sentencepiece>=0.2",
+    "accelerate>=0.33",
 ]
 
 [project.scripts]

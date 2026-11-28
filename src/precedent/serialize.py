@@ -86,3 +86,35 @@ def record_dict(corpus: Corpus, record_id: str) -> dict[str, Any]:
         "status": r.status,
         "text": r.text,
     }
+
+
+def handover_dict(pack: Any) -> dict[str, Any]:
+    def items(xs: list[Any]) -> list[dict[str, Any]]:
+        return [
+            {
+                "record_id": i.record_id,
+                "project_id": i.project_id,
+                "project_name": i.project_name,
+                "summary": i.summary,
+                "timestamp": _dt(i.timestamp),
+                "status": i.status,
+            }
+            for i in xs
+        ]
+
+    return {
+        "person_id": pack.person_id,
+        "person_name": pack.person_name,
+        "team": pack.team,
+        "role": pack.role,
+        "viewer_role": pack.viewer_role,
+        "as_of": _dt(pack.as_of),
+        "attention_count": pack.attention_count,
+        "sole_decision_owner_of": pack.sole_decision_owner_of,
+        "decisions": items(pack.decisions),
+        "open_tasks": items(pack.open_tasks),
+        "questions": items(pack.questions),
+        "unapproved_ideas": items(pack.unapproved_ideas),
+        "outdated_repeats": items(pack.outdated_repeats),
+        "meetings_chaired": items(pack.meetings_chaired),
+    }

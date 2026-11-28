@@ -1,0 +1,54 @@
+{
+  "base_model": "models/hf/flan-t5-base",
+  "device": "NVIDIA GeForce RTX 5050 Laptop GPU",
+  "epochs": 8,
+  "batch_size": 16,
+  "lr": 0.0005,
+  "train_examples": 1110,
+  "validation_examples": 160,
+  "best_val_exact": 0.95625,
+  "seconds": 263.7,
+  "history": [
+    {
+      "epoch": 1,
+      "train_loss": 0.26633662901030064,
+      "val_exact": 0.93125
+    },
+    {
+      "epoch": 2,
+      "train_loss": 0.013534169360525436,
+      "val_exact": 0.95625
+    },
+    {
+      "epoch": 3,
+      "train_loss": 0.009579783573176142,
+      "val_exact": 0.89375
+    },
+    {
+      "epoch": 4,
+      "train_loss": 0.00757521696489405,
+      "val_exact": 0.85625
+    },
+    {
+      "epoch": 5,
+      "train_loss": 0.0034797427754194752,
+      "val_exact": 0.81875
+    },
+    {
+      "epoch": 6,
+      "train_loss": 0.0024771680628570417,
+      "val_exact": 0.9125
+    },
+    {
+      "epoch": 7,
+      "train_loss": 0.0015498616442143045,
+      "val_exact": 0.8
+    },
+    {
+      "epoch": 8,
+      "train_loss": 0.0009332291710060426,
+      "val_exact": 0.79375
+    }
+  ],
+  "trained_at": "2026-11-28T12:37:55"
+}

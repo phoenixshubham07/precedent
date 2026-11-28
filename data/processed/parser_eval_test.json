@@ -1,0 +1,50 @@
+{
+  "examples": 456,
+  "accuracy": {
+    "rules": {
+      "project": 0.8355,
+      "attribute": 0.8816,
+      "date": 0.818,
+      "all": 0.6798
+    },
+    "t5": {
+      "project": 0.9912,
+      "attribute": 0.9978,
+      "date": 1.0,
+      "all": 0.989
+    },
+    "hybrid": {
+      "project": 0.9934,
+      "attribute": 0.9978,
+      "date": 1.0,
+      "all": 0.9912
+    }
+  },
+  "t5_failures_sample": [
+    {
+      "question": "Why was the approv'd value for approver in P017 chnged?",
+      "expected": "project=P017; attribute=approval owner; date=none; intent=why",
+      "model": "project=P017 chnged; attribute=approval owner; date=none; intent=why"
+    },
+    {
+      "question": "How did Reef export file type chang in past?",
+      "expected": "project=Reef; attribute=export format; date=none; intent=history",
+      "model": "project=Reef export; attribute=formatting format; date=none; intent=history"
+    },
+    {
+      "question": "why was the approv'd value for support hours in p015 chnged?",
+      "expected": "project=p015; attribute=support coverage; date=none; intent=why",
+      "model": "project=p015 chnged; attribute=support coverage; date=none; intent=why"
+    },
+    {
+      "question": "How did P015s on-call coverage shift over time?",
+      "expected": "project=P015; attribute=support coverage; date=none; intent=history",
+      "model": "project=P015s on-call coverage; attribute=support coverage; date=none; intent=history"
+    },
+    {
+      "question": "why was the approv'd value for region for rollout in p019 chnged?",
+      "expected": "project=p019; attribute=rollout region; date=none; intent=why",
+      "model": "project=p019 chnged; attribute=rollout region; date=none; intent=why"
+    }
+  ]
+}
