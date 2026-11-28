@@ -1,194 +1,144 @@
-# Aftershock
+# Precedent
 
-**Know what breaks before you ship it.** Aftershock analyses a proposed change to one service
-and reports which other components are exposed, how confident that prediction is, which test
-would reduce the uncertainty most, and then verifies the prediction by replaying the change
-against real containers.
+**Organizational memory that knows what was decided, when, why, and who is allowed to know.**
 
-Built by Team Netrunners for INNOVEDAM 2026, track **PS-04 "Before It Breaks"**
-(engineering intelligence). All input data is synthetic.
+When people leave, their decisions stay behind in documents, chats, tickets and meetings. Search
+finds those records, but it cannot tell an approved decision from a draft, a rumour or an
+outdated copy. Often the newest and most similar record is exactly the wrong one. Precedent
+compiles those records into a time-aware **decision ledger** and answers from it: the approved
+value as of any moment, the reason it changed, the records that prove it, and what is still
+circulating but was never approved. Every answer respects the asker's access rights.
 
-> **Status:** project scaffold, data validation, API skeleton and CI/CD are in place.
-> The analysis layers are being built in the order listed in [docs/roadmap.md](docs/roadmap.md).
+Built by Team Netrunners for INNOVEDAM 2026, track **PS-01 "The Missing Context"**. All data is
+synthetic.
 
-## The problem
+> **Status:** the ledger, question answering, benchmark, CLI and API are built and verified
+> (900/900 on an independent metadata-derived suite). The database, model and UI layers are next;
+> see [docs/roadmap.md](docs/roadmap.md).
 
-A local change to an API, schema, event or auth contract can break services the engineer did not
-know depended on it. Dependency information is incomplete: some links are confirmed, some are
-only inferred, and some are of unknown strength. Engineers need a risk map with reasons and an
-honest statement of uncertainty, not a promise that nothing will fail.
+## Example
+
+```text
+$ precedent ask "What is the current approved release window for Atlas checkout, and why did it change?" \
+    --role Staff --as-of 2026-08-12T09:00
+
+As of 2026-08-12 09:00, the approved release window for Atlas checkout (P001) is Tuesday 10:00.
+It replaced Friday 18:00 (D002) on 2026-08-08 09:00 because customer acceptance criteria changed.
+Sources: D003, N001.
+Not approved, do not act on: Friday 20:00 (M011, M019, D004, M003).
+Outdated values still repeated: Friday 18:00 (D005, M010, M018, M002).
+```
+
+The same question, asked at other times or as other roles:
+
+| Asked | Answer |
+|---|---|
+| as of 2026-08-04 | No release window approved yet; a proposal suggested Friday 18:00, still subject to review |
+| as of 2026-08-06 | Friday 18:00 (initial approval, D002) |
+| as External | Refused. No values, records or reasons are disclosed |
 
 ## How it works
 
-| Question | How Aftershock answers it |
+| Stage | What happens |
 |---|---|
-| **What is exposed, how badly, and why?** | A rule engine implements the published propagation rules exactly as a cycle-safe widest-path search. Every risk label comes with the dependency path that justifies it. |
-| **How sure are we?** | Each dependency carries a Bayesian belief set by its evidence. Monte Carlo cascades give the probability each component is affected, with an interval. |
-| **What might we be missing?** | A small, cross-validated link-prediction model flags likely dependencies that are not on record, using architecture patterns that repeat across domains. |
-| **What should we test first?** | Tests are ranked by value of information: how much each one would reduce uncertainty over the blast radius. |
-| **How do we make it safer?** | What-if analysis ranks mitigations (timeouts, fallbacks, decoupling) by how much they shrink exposure, and produces a rollout order for incompatible changes. |
-| **Does the prediction hold up?** | A Docker twin replays the change against real containers, traces what actually breaks, and feeds the result back into the beliefs. |
-
-Aftershock reaches engineers where changes happen: a **web UI**, a **CLI**, a **pull-request
-check** that reads OpenAPI diffs, and an **MCP server** so AI coding agents can check the blast
-radius before they edit a service. A local LLM (Docker Model Runner) writes explanations from
-computed facts; it never assigns risk.
+| **Access first** | The viewer's role decides which records exist for the request: in the database through row-level security, and again in the application. No search, model or answer ever sees past that line. |
+| **Classify every record** | Each record is classified by what it does to knowledge: proposal, decision, revision, meeting confirmation, unapproved alternative, stale echo, question or noise. Rules first, then a zero-shot NLI model as a second opinion. Document status metadata is authoritative. |
+| **Replay the ledger** | For the requested time, replay what existed. Approved documents decide, explicit or implicit supersession applies, and conflicts are reported rather than guessed. |
+| **Answer with evidence** | A cited answer is composed from the ledger. An optional local LLM can rewrite it, but each sentence must pass a hallucination-detection check against the cited records or the cited original is returned. |
 
 ```mermaid
 flowchart LR
-  subgraph SRC["Evidence sources"]
-    WB["PS-04 workbook"]
-    DC["Compose files"]
-    K8S["Kubernetes manifests<br/>+ NetworkPolicies"]
-    TRC["Traces"]
-  end
-
-  subgraph INTAKE["Change intake"]
-    MAN["Component + change type"]
-    DIFF["OpenAPI diff<br/>(oasdiff)"]
-  end
-
-  subgraph CORE["Analysis engine"]
-    ING["Ingest, validate,<br/>fuse evidence"]
-    G[("Typed dependency graph")]
-    LP["Link prediction<br/>suspected missing edges"]
-    RE["1. Rule engine<br/>labels + paths"]
-    PR["2. Probabilistic layer<br/>P(affected) with CI"]
-    VOI["3. Test plan<br/>value of information"]
-    MIT["What-if mitigations<br/>+ rollout order"]
-  end
-
-  subgraph TWIN["4. Docker twin"]
-    GEN["Compose generator"]
-    STUB["Stub containers"]
-    FI["Fault injector"]
-    OT["OpenTelemetry + Jaeger"]
-    OBS["Predicted vs observed"]
-  end
-
-  subgraph SURF["Surfaces"]
-    UI["Web UI"]
-    CLI["CLI + benchmark"]
-    PRC["PR check<br/>GitHub Action"]
-    MCP["MCP server<br/>for AI agents"]
-  end
-
-  API["REST API /api/v1"]
-  EXP["Explainer<br/>Docker Model Runner"]
-  DB[("Audit trail<br/>SQLite")]
-
-  WB --> ING
-  DC --> ING
-  K8S --> ING
-  TRC --> ING
-  ING --> G
-  G --> LP
-  MAN --> RE
-  DIFF --> RE
-  G --> RE
-  RE --> PR
-  LP -. "suspected edges<br/>(never in labels)" .-> PR
-  PR --> VOI
-  RE --> MIT
-  RE --> GEN --> STUB
-  FI --> STUB
-  STUB --> OT --> OBS
-  OBS -- "updates edge beliefs" --> PR
-  RE --> API
-  PR --> API
-  VOI --> API
-  MIT --> API
-  OBS --> API
-  API <--> EXP
-  API --> DB
-  API --> UI
-  API --> CLI
-  API --> PRC
-  API --> MCP
+  R["Documents, messages,<br/>meetings, tasks"] --> C["Classify acts<br/>rules + NLI"]
+  C --> DB[("PostgreSQL<br/>+ pgvector<br/>+ row-level security")]
+  Q["Question + role + as-of"] --> DB
+  DB --> L["Decision ledger<br/>replay as of T"]
+  DB --> H["Hybrid retrieval<br/>dense + keyword + rerank"]
+  L --> A["Cited answer"]
+  H --> A
+  A --> V["Optional LLM rewrite<br/>verified per sentence"]
+  V --> S["Web UI, CLI,<br/>MCP server, handover pack"]
 ```
 
-Details, data model, deployment and design decisions: [docs/architecture.md](docs/architecture.md).
-Scope, and what we deliberately do not build: [ADR 0004](docs/decisions/0004-product-scope.md).
+Full design: [docs/architecture.md](docs/architecture.md).
 
 ## Quickstart
 
-### Prerequisites
-
-- Python 3.11 or 3.12
-- Docker Engine with Compose v2: Docker Desktop, or Docker Engine inside WSL 2 on Windows
-  (needed for the container build and the Docker twin)
-
-### Run locally with Python
+Prerequisites: Python 3.11 or 3.12. Docker Engine with Compose v2 (Docker Desktop, or Docker
+inside WSL 2) is needed for the container.
 
 ```bash
 python -m venv .venv
 # Windows: .venv\Scripts\activate    macOS/Linux: source .venv/bin/activate
 pip install -e ".[dev]"
 
-aftershock summary                          # validate the dataset and print row counts
-aftershock analyze S006 Unavailable         # blast radius of one change, with paths
-aftershock analyze S002 "API incompatible" --json
-aftershock benchmark                        # run all practice changes -> runs/benchmark/
-aftershock benchmark --changes jury.xlsx --key key.csv   # unseen inputs, scored
-aftershock serve                            # API on http://127.0.0.1:8000  (docs at /docs)
+precedent summary                                   # validate the dataset
+precedent ask "release window for Atlas checkout?" --role Staff --as-of 2026-08-06
+precedent ask "Atlas checkout?" --role Manager --json
+precedent benchmark --self-check                    # practice queries + 900-case suite
+precedent benchmark --queries jury.xlsx             # evaluation day
+precedent serve                                     # API at http://127.0.0.1:8000/docs
 ```
 
-### Run with Docker
+With Docker:
 
 ```bash
 docker compose up --build
-curl http://localhost:8000/ready
+curl -s localhost:8000/api/v1/ask -H 'content-type: application/json' \
+  -d '{"question":"Atlas checkout release window?","role":"Staff","as_of":"2026-08-12T09:00"}'
 ```
 
-### Checks
+## API
+
+| Endpoint | Purpose |
+|---|---|
+| `POST /api/v1/ask` | Answer a question as a role, as of a time, with full evidence |
+| `GET /api/v1/projects` | Projects and their decision attributes |
+| `GET /api/v1/projects/{id}/state?role=&as_of=` | Full resolved decision state (timeline view) |
+| `GET /api/v1/records/{id}?role=` | One source record, only if the role may read it; hidden and missing records look the same |
+| `GET /health`, `/ready`, `/version` | Operations |
+
+## Checks
 
 ```bash
 ruff check . && ruff format --check .
 pytest --cov
-pre-commit install          # optional: run lint/format on every commit
 ```
 
 ## Repository layout
 
 ```
-.
-├── src/aftershock/      application package (data loading, API, CLI; analysis layers to come)
-├── tests/               pytest suite
-├── data/raw/            PS-04 participant workbook (synthetic)
-├── docs/                architecture, rules, data notes, evaluation, roadmap, dev log, ADRs
-├── .github/workflows/   CI (lint, tests, container smoke test) and CD (image publish, releases)
-├── Dockerfile           multi-stage, non-root runtime image with healthcheck
-└── docker-compose.yml   local stack
+src/precedent/   data loading, records and access, act classifier, ledger, answers, benchmark, API, CLI
+tests/           unit, edge-case and whole-dataset tests
+data/raw/        PS-01 participant workbook (synthetic)
+docs/            architecture, rules, data notes, evaluation, roadmap, dev log, decisions
+.github/         CI (lint, tests, container smoke test) and CD (GHCR images, releases)
 ```
-
-## CI/CD
-
-| Workflow | Trigger | What it does |
-|---|---|---|
-| [CI](.github/workflows/ci.yml) | Every PR and every non-main branch push | Ruff lint and format check; pytest on Python 3.11 and 3.12 with coverage; Docker image build; Compose up with healthcheck wait; endpoint smoke test |
-| [CD](.github/workflows/cd.yml) | Push to `main`, `v*.*.*` tags | Runs the full CI first, then builds a multi-arch image (amd64 + arm64) with SBOM and provenance attestation and pushes it to GitHub Container Registry. Tags also create a GitHub Release with generated notes. |
-
-Dependabot keeps Python packages, GitHub Actions and the base image up to date.
-Pipeline details: [docs/ci-cd.md](docs/ci-cd.md).
 
 ## Documentation
 
 | Document | Contents |
 |---|---|
-| [Architecture](docs/architecture.md) | Components, data model, request flow, build status of each part |
-| [Rules](docs/rules.md) | The official rules R1–R6, our exact interpretation, open questions for organizers |
-| [Data notes](docs/data.md) | What is in the dataset and what we found when we analysed it |
-| [Evaluation](docs/evaluation.md) | Benchmark protocol, metrics, test scenarios, limitations |
-| [Roadmap](docs/roadmap.md) | Milestones mapped to judging criteria; demo plan |
+| [Architecture](docs/architecture.md) | Guarantees, system diagram, components, build status |
+| [Rules](docs/rules.md) | Requirements, access rules, our interpretation, open questions for organizers |
+| [Data notes](docs/data.md) | Dataset structure, the decision lifecycle, why naive retrieval fails |
+| [Evaluation](docs/evaluation.md) | Benchmark, independent metadata suite, edge cases, results |
+| [Roadmap](docs/roadmap.md) | What is built, what is next, cut lines, demo plan |
 | [Dev log](docs/devlog.md) | Dated record of what was done and why |
 | [Decisions](docs/decisions/) | Architecture decision records |
-| [Contributions](docs/contributions.md) | Team roles; third-party libraries, tools and AI assistance |
-| [CI/CD](docs/ci-cd.md) | Pipeline stages, image tags, release process |
+| [Contributions](docs/contributions.md) | Roles; third-party libraries, models, tools and AI assistance |
+| [CI/CD](docs/ci-cd.md) | Pipelines, image tags, releases |
+
+## History
+
+The team first built a solution for PS-04 (change-impact analysis), then switched to PS-01 once
+it became clear that most teams had chosen PS-04 ([ADR 0005](docs/decisions/0005-switch-to-ps01.md)).
+That work is preserved at git tag `ps04-final`.
 
 ## Limitations
 
-The dataset is synthetic with deterministic injected conditions. Results show risk exposure under
-the published simulation rules. They are not predictions of real outages.
+The dataset is synthetic with deterministic patterns. Rule-based classification is exact on it;
+real organizational text would lean more on the learned classifier and retrieval layers, which
+are being added and evaluated separately.
 
 ## License
 
