@@ -89,7 +89,8 @@ flowchart LR
 | Web UI with time-travel timeline (`web/`) | Built; browser-tested |
 | Fine-tuned FLAN-T5 question parser (`ml/parser_*`) | Built; 99.1% all-slot accuracy on held-out phrasing and projects |
 | Naive-RAG baseline (`ml/baseline.py`) | Built; see evaluation |
-| Hybrid retrieval, NLI classifier, LLM rewrite with HHEM verification | Planned |
+| Verified rewriting (`ml/verify.py`): Qwen3-4B + HHEM-2.1 + fact lock | Built; see evaluation |
+| Hybrid retrieval, learned act classifier | Planned |
 | Naive-RAG baseline and comparison | Planned |
 | Handover pack (`handover.py`), API and UI tab | Built |
 | MCP server (`mcp_server.py`), role fixed at startup | Built; tested in-process and over stdio |
@@ -239,6 +240,23 @@ Training data (`ml/parser_data.py`): hand-written and Qwen3-generated templates,
 synonyms, eight date formats, typos, IDs and partial names. Every training name, real or
 synthetic, is paired with a random attribute, so the model cannot infer the project from the
 attribute. Test examples use unseen templates on unseen projects.
+
+### Verified rewriting
+
+`POST /ask` with `"rewrite": true`:
+
+1. The local LLM receives **only the composed answer**, which was already built from records the
+   viewer may read, and is asked to restate it with every value, date and ID kept exactly.
+2. Any reasoning trace the model emits is stripped.
+3. Each sentence is scored by HHEM-2.1 against the composed answer plus the cited records.
+   HHEM is rebuilt as a T5 token classifier from local FLAN-T5-base and loaded with the
+   published weights, so no `trust_remote_code` and no model-repository code runs.
+4. The **fact lock** checks deterministically that the approved value is present and that
+   unapproved, stale or superseded values appear only in sentences marking them as such.
+5. If any sentence fails either check, the response carries the composed answer and the reason.
+
+Both models load once, in one background thread (concurrent first imports of `transformers`
+proved unsafe), and `/ready` reports their state, including any load error.
 
 ### Handover pack
 

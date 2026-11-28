@@ -88,6 +88,7 @@ function renderRoles() {
 }
 
 async function setRole(role) {
+  ui.pinned = false;
   ui.role = role;
   renderRoles();
   await loadProjects();
@@ -96,6 +97,7 @@ async function setRole(role) {
 }
 
 function setAsOf(value, { fromSlider = false } = {}) {
+  ui.pinned = false;
   ui.asOf = value;
   $("#asof").value = value;
   if (!fromSlider) renderTimeline();
@@ -119,7 +121,7 @@ async function loadProjects() {
         el("button", {
           type: "button", class: p.accessible ? "" : "locked",
           "aria-current": String(p.project_id === ui.project),
-          onclick: () => selectProject(p.project_id),
+          onclick: () => { ui.pinned = false; selectProject(p.project_id); },
         },
         el("span", { class: "pname" }, p.accessible ? "" : "🔒 ", p.name),
         el("span", { class: "pid" }, p.project_id),
@@ -168,9 +170,11 @@ const refreshState = debounce(async () => {
       `/api/v1/projects/${encodeURIComponent(ui.project)}/state?${query({ role: ui.role, as_of: ui.asOf })}`,
     );
     if (seq !== latestRequest) return;
-    renderAnswer(s, s.answer);
+    // An answer the user just asked for (possibly with a verified rewrite) stays on screen
+    // until they change project, role or time; background refreshes must not replace it.
+    if (!ui.pinned) renderAnswer(s, s.answer);
   } catch (err) {
-    if (seq === latestRequest) showError(target, err);
+    if (seq === latestRequest && !ui.pinned) showError(target, err);
   }
   renderCompare(seq);
 }, 90);
@@ -190,7 +194,7 @@ function mentionBlock(title, items, cls) {
   );
 }
 
-function renderAnswer(s, prose) {
+function renderAnswer(s, prose, rewrite) {
   const target = $("#answer");
   const status = s.status || "not_understood";
   const head = el("div", { class: "answer-head" },
@@ -213,7 +217,18 @@ function renderAnswer(s, prose) {
   } else if (status === "no_approved_decision") {
     body.push(el("div", { class: "value" }, "Nothing approved yet"));
   }
-  if (prose) body.push(el("p", { class: "prose" }, prose));
+  if (rewrite && rewrite.verified) {
+    body.push(el("p", { class: "prose" }, rewrite.text));
+    body.push(el("p", { class: "verify ok" },
+      `✓ Every sentence verified against the sources (${rewrite.verifier}). `,
+      el("span", { class: "meta" }, `Rewritten by ${rewrite.model}.`)));
+  } else {
+    if (prose) body.push(el("p", { class: "prose" }, prose));
+    if (rewrite) {
+      body.push(el("p", { class: "verify rejected" },
+        `Plain-English rewrite not shown: ${rewrite.reason}. This is the cited answer.`));
+    }
+  }
 
   const evidence = [];
   if (s.sources?.length) {
@@ -298,6 +313,7 @@ function renderTimeline() {
     "aria-label": "As-of time",
   });
   slider.addEventListener("input", () => {
+    ui.pinned = false;
     const t = new Date(t0 + Number(slider.value) * 60e3);
     const value = toLocalInput(t);
     ui.asOf = value;
@@ -380,14 +396,16 @@ async function onAsk(event) {
     const res = await api("/api/v1/ask", {
       method: "POST",
       headers: { "content-type": "application/json" },
-      body: JSON.stringify({ question, role: ui.role, as_of: ui.asOf || null }),
+      body: JSON.stringify({ question, role: ui.role, as_of: ui.asOf || null, rewrite: $("#rewrite").checked }),
     });
     note.hidden = !(res.parsed?.notes?.length);
     note.textContent = (res.parsed?.notes || []).join(" · ");
     if (res.state) {
       if (res.parsed?.as_of && !ui.asOf) { ui.asOf = res.parsed.as_of; $("#asof").value = ui.asOf; }
+      ui.pinned = false;
       await selectProject(res.state.project_id, { keepTime: true });
-      renderAnswer(res.state, res.answer);
+      ui.pinned = true;
+      renderAnswer(res.state, res.answer, res.rewrite);
     } else {
       renderAnswer({ status: res.status }, res.answer);
     }

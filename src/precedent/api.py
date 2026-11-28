@@ -6,6 +6,7 @@ PostgreSQL backend, the view holds only rows the database returned for the role.
 
 from __future__ import annotations
 
+import os
 import threading
 from collections.abc import AsyncIterator, Callable
 from contextlib import asynccontextmanager
@@ -18,23 +19,28 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
 from precedent import __version__, auth, service
-from precedent.answer import ask, compose
+from precedent.answer import Answer, ask, compose
 from precedent.corpus import Corpus, UnknownRoleError
 from precedent.data import DatasetError
 from precedent.handover import UnknownPersonError, build_handover
-from precedent.ledger import Ledger
+from precedent.ledger import Ledger, Status
 from precedent.serialize import answer_dict, handover_dict, record_dict, state_dict
 
 T = TypeVar("T")
+OLLAMA_URL = "http://localhost:11434"
 
 
 @asynccontextmanager
 async def lifespan(_: FastAPI) -> AsyncIterator[None]:
     # Load the question parser in the background so the first user does not wait for it.
     # Until it is ready, and if it never loads, questions are parsed by the rules.
-    threading.Thread(
-        target=service.load_question_parser, name="parser-preload", daemon=True
-    ).start()
+    # One thread, one model at a time: concurrent first imports of transformers are not
+    # thread-safe (found when both loaded in parallel and the verifier failed).
+    def preload() -> None:
+        service.load_question_parser()
+        service.load_answer_verifier()
+
+    threading.Thread(target=preload, name="preload-models", daemon=True).start()
     yield
 
 
@@ -63,6 +69,7 @@ def ready() -> dict[str, object]:
             "status": "ready",
             **service.backend().health(),
             "question_parser": service.parser_status(),
+            "answer_verifier": service.verifier_status(),
             "auth": auth.mode(),
         }
     except Exception as exc:  # any data-source failure means not ready
@@ -124,6 +131,44 @@ class AskRequest(BaseModel):
     )
     as_of: datetime | None = Field(None, description="Point in time to answer for; default now")
     project_id: str | None = None
+    rewrite: bool = Field(
+        False,
+        description="Also return a plain-English rewrite by a local LLM, shown only if every "
+        "sentence passes verification (HHEM-2.1 + fact lock)",
+    )
+
+
+def _rewrite_block(a: Answer, corpus: Corpus) -> dict[str, Any]:
+    if a.state is None or a.state.status is not Status.ANSWERED:
+        return {"verified": False, "reason": "only approved answers are rewritten"}
+    verifier = service.answer_verifier(wait=True)
+    if verifier is None:
+        return {"verified": False, "reason": "verifier unavailable"}
+    from precedent.ml.verify import facts_from_state, llm_rewrite, verify_rewrite
+
+    model = os.environ.get("PRECEDENT_REWRITE_MODEL", "qwen3:4b")
+    try:
+        text = llm_rewrite(
+            a.text,
+            os.environ.get("PRECEDENT_OLLAMA_URL", OLLAMA_URL),
+            model,
+            approved_value=a.state.current.value if a.state.current else None,
+        )
+    except Exception as exc:  # the rewriter is optional: the cited answer always stands
+        return {"verified": False, "reason": f"rewriter unavailable ({type(exc).__name__})"}
+    # Evidence: the cited records, which the resolved state only ever lists if the role may
+    # read them. The LLM saw only the composed answer.
+    evidence = [corpus.records[r].text for r in a.state.primary_sources if r in corpus.records]
+    v = verify_rewrite(a.text, evidence, text, verifier, facts_from_state(a.state))
+    return {
+        "verified": v.verified,
+        "text": v.text,
+        "rewrite": v.rewrite,
+        "reason": v.reason,
+        "checks": v.checks,
+        "model": model,
+        "verifier": "HHEM-2.1-open + fact lock",
+    }
 
 
 @v1.post("/ask", tags=["knowledge"])
@@ -133,19 +178,21 @@ def ask_question(
     """Answer as of a point in time, as seen by a role, with sources and rationale."""
     role = _resolve_role(req.role, authorization)
     corpus, ledger = _view(role)
-    return _guard(
-        lambda: answer_dict(
-            ask(
-                req.question,
-                corpus,
-                ledger,
-                role,
-                req.as_of,
-                req.project_id,
-                model=service.question_parser(),
-            )
+    a = _guard(
+        lambda: ask(
+            req.question,
+            corpus,
+            ledger,
+            role,
+            req.as_of,
+            req.project_id,
+            model=service.question_parser(),
         )
     )
+    out = answer_dict(a)
+    if req.rewrite:
+        out["rewrite"] = _rewrite_block(a, corpus)
+    return out
 
 
 @v1.get("/roles", tags=["knowledge"])

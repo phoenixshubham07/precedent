@@ -35,7 +35,8 @@ Commit history is the detailed record of who did what.
 |---|---|---|
 | google/flan-t5-base, flan-t5-small | Apache 2.0 | Fine-tuned question parser (used) |
 | Qwen3-4B (via Ollama) | Apache 2.0 | Training-template generation and the RAG baseline (used) |
-| Qwen3-8B | Apache 2.0 | Answer rewriting (planned) |
+| Vectara HHEM-2.1-open | Apache 2.0 | Sentence-level verification of rewrites (used; loaded without remote code) |
+| Qwen3-4B (via Ollama) | Apache 2.0 | Plain-English rewriting (used) |
 | Qwen3-Embedding-0.6B | Apache 2.0 | Dense retrieval |
 | BAAI bge-reranker-v2-m3 | Apache 2.0 | Reranking |
 | MoritzLaurer deberta-v3-large-zeroshot-v2.0 | MIT | Zero-shot act classification |

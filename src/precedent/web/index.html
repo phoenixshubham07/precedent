@@ -58,6 +58,7 @@
         <label for="question" class="visually-hidden">Ask a question</label>
         <input id="question" type="text"
                placeholder="Ask about a decision, e.g. “What is the approved release window for Atlas checkout, and why did it change?”">
+        <label class="toggle" title="A local LLM rewrites the answer; it is shown only if every sentence is verified against the sources"><input type="checkbox" id="rewrite"> Plain English (verified)</label>
         <button type="submit" class="primary">Ask</button>
       </form>
       <p id="parse-note" class="note" hidden></p>

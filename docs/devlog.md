@@ -4,6 +4,33 @@ A dated record of what was done and why. Newest entries first.
 
 ---
 
+## 2026-11-28: Verified rewriting (roadmap 10)
+
+**Verifier.** HHEM-2.1-open, a FLAN-T5-based hallucination detector. Its published code needs
+`trust_remote_code` and downloads FLAN-T5 at runtime, so it is rebuilt locally as a T5 token
+classifier with the published weights. No model-repository code runs.
+
+**Measured weakness.** HHEM accepted 29 of 30 sentences stating an unapproved or superseded value
+as current, because the value is *mentioned* in the evidence. A deterministic fact lock (approved
+value required; other values only in negated or "replaced" context) brought that to 0/30, with
+faithful sentences unchanged at 98/100.
+
+**Found end to end, all fixed.**
+
+- Qwen3-4B leaked its reasoning without an opening `<think>` tag; the verifier rejected every
+  such rewrite, then stripping was fixed.
+- "Changed from 2 retries" was flagged as stating an old value; the negation list was extended.
+- Paraphrased values ("Tuesday at 10:00") failed the lock. The prompt now quotes the exact value,
+  and the lock ignores only filler words.
+- **UI race:** an asked answer (with its rewrite) was overwritten about 90 ms later by the
+  debounced timeline refresh. Asked answers are now pinned until the user changes project, role
+  or time; a browser test covers it.
+- **Concurrent model loading** in two threads made the verifier fail silently: first imports of
+  `transformers` are not thread-safe. Models now load sequentially in one thread, and load errors
+  are recorded and shown on `/ready`.
+
+---
+
 ## 2026-11-28: Signed role tokens (roadmap 13b)
 
 Closes the limitation recorded with the UI: any caller could claim any role. `PRECEDENT_AUTH=token`
