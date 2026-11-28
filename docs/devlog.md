@@ -4,6 +4,34 @@ A dated record of what was done and why. Newest entries first.
 
 ---
 
+## 2026-11-28: A learned act classifier, measured on rewritten records
+
+**Question.** The rules classify every record correctly, but only because the dataset is
+templated. What happens when people write freely?
+
+**Pilot.** Qwen3-4B paraphrased 36 records; the rules got 3/27 (the rest of the outputs were
+unusable, see below). At full scale, on 143 paraphrases of held-out projects: 12.6%.
+
+**Built.** `ml/act_data.py` (paraphrase generation, resumable, restricted records excluded,
+splits by project) and `ml/act_model.py` (FLAN-T5-base act and value reader, grounded values,
+rules-then-model hybrid, evaluation, rewritten-corpus suite). The shared seq2seq training loop
+in `parser_model.py` gained `prefix`, file and length parameters. CLI: `precedent ml act-data`,
+`train-acts`, `eval-acts`, and `precedent db ingest --act-model`.
+
+**Result.** Hybrid 99.3% acts, 97.8% values where kept, 100% on originals. On rewritten held-out
+projects the ledger goes from 206/270 to 270/270. On the real data the model changes nothing.
+
+**Found on the way.**
+
+- `qwen3:4b` in this Ollama always reasons, even with `think: false` and with an empty think
+  block pre-filled; free-text paraphrases took about 13 s each and often were the reasoning
+  itself. The first pilot "scored" 36/36 because the rules matched the original record quoted
+  inside the reasoning. Caught by reading the outputs, and the score was discarded.
+- A JSON-schema `format` leaves no room for reasoning: about 2.5 s for four clean rewrites.
+- Outputs that contain the original or ramble are rejected (2 of 576).
+
+---
+
 ## 2026-11-28: Honest search
 
 Questions that are not about a single decision used to end in "not understood". Now they fall back

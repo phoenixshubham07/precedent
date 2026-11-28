@@ -92,7 +92,8 @@ flowchart LR
 | Fine-tuned FLAN-T5 question parser (`ml/parser_*`) | Built; 99.1% all-slot accuracy on held-out phrasing and projects |
 | Naive-RAG baseline (`ml/baseline.py`) | Built; see evaluation |
 | Verified rewriting (`ml/verify.py`): Qwen3-4B + HHEM-2.1 + fact lock | Built; see evaluation |
-| Dense retrieval, learned act classifier | Planned |
+| Learned act classifier (`ml/act_data.py`, `ml/act_model.py`): FLAN-T5-base on LLM paraphrases | Built; opt-in at ingestion (`--act-model`); 12.6% to 99.3% on held-out paraphrases; no change on the real data |
+| Dense retrieval | Planned |
 | Handover pack (`handover.py`), API and UI tab | Built |
 | MCP server (`mcp_server.py`), role fixed at startup | Built; tested in-process and over stdio |
 | Red-team leak suite (`tests/test_redteam.py`) | Built; runs in CI on both backends |

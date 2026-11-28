@@ -3,6 +3,18 @@
 All notable changes. Versions follow [Semantic Versioning](https://semver.org/); the HTTP API is
 versioned separately under `/api/v1`.
 
+## 1.1.0 (2026-11-28)
+
+### Added
+
+- Learned act classifier: FLAN-T5-base fine-tuned on 574 Qwen3 paraphrases of records, with
+  values grounded in the record. On held-out projects: rules 12.6%, hybrid 99.3%; the
+  rewritten-project suite goes from 206/270 to 270/270. Opt-in at ingestion
+  (`precedent db ingest --act-model`); changes no reading on the real data.
+- `precedent ml act-data | train-acts | eval-acts`.
+- Keyboard navigation for the view tabs and role picker.
+- Container smoke test covers the slides, fonts, catch-up and search on PostgreSQL.
+
 ## 1.0.0 (2026-11-28)
 
 The INNOVEDAM 2026 submission for PS-01 "The Missing Context".

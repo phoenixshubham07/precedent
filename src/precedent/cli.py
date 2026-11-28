@@ -147,6 +147,15 @@ def _cmd_db_ingest(args: argparse.Namespace) -> int:
     from precedent import db
 
     corpus, ledger = _build(args.dataset)
+    if args.act_model:
+        from pathlib import Path
+
+        from precedent.ml.act_model import ActModel, hybrid_extractions
+
+        extractions = hybrid_extractions(corpus, ActModel(Path(args.act_model)))
+        ledger = Ledger(corpus, extractions)
+        by_model = sum(1 for e in extractions.values() if e.method == "model")
+        print(f"act model read {by_model} records the rules did not recognise")
     version = db.ingest(_require(args.admin_url, "admin URL"), corpus, ledger)
     print(f"ingested {len(corpus.records)} records, {len(ledger.claims)} claims; version {version}")
     return 0
@@ -231,6 +240,71 @@ def _cmd_ml_train(args: argparse.Namespace) -> int:
     for h in info["history"]:
         loss, exact = h["train_loss"], h["val_exact"]
         print(f"  epoch {h['epoch']}: loss {loss:.4f}  validation exact {exact:.3f}")
+    return 0
+
+
+def _cmd_ml_act_data(args: argparse.Namespace) -> int:
+    from pathlib import Path
+
+    from precedent.ml.act_data import generate, load_paraphrases
+    from precedent.ml.act_model import build_splits
+
+    corpus = Corpus.from_dataset(load_dataset(args.dataset))
+    path = Path(args.paraphrases)
+    if not args.splits_only:
+        stats = generate(corpus, path, args.train_per_act, args.test_per_act, args.workers)
+        print(json.dumps(stats))
+    print(json.dumps(build_splits(corpus, load_paraphrases(path), Path(args.out)), indent=2))
+    return 0
+
+
+def _cmd_ml_train_acts(args: argparse.Namespace) -> int:
+    from pathlib import Path
+
+    from precedent.ml.act_model import MAX_SOURCE, PREFIX
+    from precedent.ml.parser_model import train
+
+    info = train(
+        Path(args.data),
+        Path(args.out),
+        args.base_model,
+        args.epochs,
+        train_file="act_train.jsonl",
+        val_file="act_validation.jsonl",
+        prefix=PREFIX,
+        max_source=MAX_SOURCE,
+    )
+    print(json.dumps({k: v for k, v in info.items() if k != "history"}, indent=2))
+    for h in info["history"]:
+        loss, exact = h["train_loss"], h["val_exact"]
+        print(f"  epoch {h['epoch']}: loss {loss:.4f}  validation exact {exact:.3f}")
+    return 0
+
+
+def _cmd_ml_eval_acts(args: argparse.Namespace) -> int:
+    from pathlib import Path
+
+    from precedent.ml.act_model import ActModel, evaluate
+
+    corpus = Corpus.from_dataset(load_dataset(args.dataset))
+    model = None if args.no_model else ActModel(Path(args.model))
+    report = {}
+    for split in ("act_test", "act_test_original"):
+        path = Path(args.data) / f"{split}.jsonl"
+        rows = [json.loads(x) for x in path.read_text(encoding="utf-8").splitlines() if x.strip()]
+        report[split] = evaluate(corpus, rows, model)
+    paraphrases = Path(args.paraphrases)
+    if paraphrases.exists():
+        from precedent.ml.act_data import load_paraphrases
+        from precedent.ml.act_model import ledger_on_rewritten_projects
+
+        report["ledger_on_rewritten_projects"] = ledger_on_rewritten_projects(
+            corpus, load_paraphrases(paraphrases), model
+        )
+    print(json.dumps(report, indent=2))
+    if args.out:
+        Path(args.out).parent.mkdir(parents=True, exist_ok=True)
+        Path(args.out).write_text(json.dumps(report, indent=2), encoding="utf-8")
     return 0
 
 
@@ -412,6 +486,9 @@ def main(argv: list[str] | None = None) -> int:
     p = dbsub.add_parser("ingest", help="classify the workbook and load it into the database")
     p.add_argument("--admin-url", default=os.environ.get(ADMIN_URL_ENV), help=admin_help)
     p.add_argument("--dataset")
+    p.add_argument(
+        "--act-model", help="also read records the rules do not recognise with this act model"
+    )
     p.set_defaults(func=_cmd_db_ingest)
 
     mlp = sub.add_parser("ml", help="learned components: data, training, evaluation")
@@ -432,6 +509,29 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--base-model", default="google/flan-t5-base")
     p.add_argument("--epochs", type=int, default=6)
     p.set_defaults(func=_cmd_ml_train)
+    p = mlsub.add_parser("act-data", help="paraphrase records with a local LLM; act splits")
+    p.add_argument("--paraphrases", default="data/processed/act_paraphrases.jsonl")
+    p.add_argument("--out", default="data/processed")
+    p.add_argument("--train-per-act", type=int, default=24)
+    p.add_argument("--test-per-act", type=int, default=8)
+    p.add_argument("--workers", type=int, default=2)
+    p.add_argument("--splits-only", action="store_true", help="rebuild splits, no generation")
+    p.add_argument("--dataset")
+    p.set_defaults(func=_cmd_ml_act_data)
+    p = mlsub.add_parser("train-acts", help="fine-tune FLAN-T5 as the act classifier")
+    p.add_argument("--data", default="data/processed")
+    p.add_argument("--out", default="models/acts-flan-t5-base")
+    p.add_argument("--base-model", default="google/flan-t5-base")
+    p.add_argument("--epochs", type=int, default=6)
+    p.set_defaults(func=_cmd_ml_train_acts)
+    p = mlsub.add_parser("eval-acts", help="rules vs model vs hybrid on paraphrased records")
+    p.add_argument("--data", default="data/processed")
+    p.add_argument("--model", default="models/acts-flan-t5-base")
+    p.add_argument("--out", help="write the report as JSON")
+    p.add_argument("--no-model", action="store_true", help="rules only")
+    p.add_argument("--paraphrases", default="data/processed/act_paraphrases.jsonl")
+    p.add_argument("--dataset")
+    p.set_defaults(func=_cmd_ml_eval_acts)
     p = mlsub.add_parser("eval-parser", help="compare rules, T5 and hybrid on a split")
     p.add_argument("--data", default="data/processed")
     p.add_argument("--model", default="models/parser-flan-t5-base")

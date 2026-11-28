@@ -33,7 +33,7 @@ and shows it, then adds depth that a chatbot does not have.
 | **A** | **Cut line A: complete, correct, demo-able product** | ✅ reached |
 | 7 ✅ | **Fine-tuned FLAN-T5 question parser**: any phrasing → structured ledger query (project, attribute, as-of, intent). Trained on generated paraphrases; evaluated on held-out phrasing families against the rule parser. Guards the jury's unseen queries | |
 | 8 | Hybrid retrieval: Qwen3-Embedding + full-text, reciprocal rank fusion, bge-reranker; for open-ended questions, inside the access boundary | ◐ honest keyword search (BM25 per role, every hit labelled with its standing); dense retrieval not built |
-| 9 | Learned act classifier: DeBERTa-v3-large zero-shot; accuracy against status labels; agreement report with the rules | |
+| 9 | Learned act classifier: DeBERTa-v3-large zero-shot; accuracy against status labels; agreement report with the rules | ✅ fine-tuned FLAN-T5-base on 574 Qwen3 paraphrases instead (zero-shot download was impractical); held-out projects: rules 12.6%, hybrid 99.3%; rewritten-project suite 206/270 to 270/270 |
 | 10 | Verified rewriting: Qwen3-8B rewrite plus per-sentence check by HHEM-2.1 (itself a fine-tuned FLAN-T5), with fallback | ✅ Qwen3-4B + HHEM-2.1 + fact lock; wrong values 29/30 → 0/30 accepted |
 | 11 | Naive-RAG baseline and comparison table | ✅ RAG: 10/20 current, 4/20 historical, 8 leaks; Precedent 48/48 |
 | **B** | **Cut line B: full ML story with measurements** | |

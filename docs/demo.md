@@ -78,6 +78,12 @@ is open-ended. The FLAN-T5-base parser reads unseen phrasing at 99.1% versus 68.
 held-out templates *and* held-out projects. HHEM-2.1 verifies generated text. We measured both,
 including where they fail.
 
+**"Your act classifier is regex. Won't real text break it?"**
+Yes, and we measured it: on LLM paraphrases of held-out projects the rules get 12.6%. A
+fine-tuned FLAN-T5-base reads what they miss: 99.3%, with no change at all on the real data, and
+the rewritten-project suite goes from 206/270 to 270/270. Caveat we state ourselves: the test
+holds out projects, not writers.
+
 **"How do you know the parser isn't overfitting?"**
 The test split uses phrasing templates never seen in training, about projects never seen in
 training. The first model scored 8.5% on projects because it learned "attribute means project"
@@ -142,5 +148,6 @@ See `docs/contributions.md`: every library, model and tool, and AI assistance, i
 | RAG baseline | 10/20 current, 4/20 historical, 8/8 leaks |
 | Parser | rules 68.0% → hybrid 99.1% (456 held-out questions) |
 | Verifier, wrong values accepted | HHEM 29/30 → with fact lock 0/30 |
+| Act classifier on rewritten records | rules 12.6% → hybrid 99.3%; suite 206/270 → 270/270 |
 | Red-team | 0 leaks, every surface, both backends |
 | Tests | 247 (238 + 9 PostgreSQL), plus CI on every push |
