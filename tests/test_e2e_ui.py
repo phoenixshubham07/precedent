@@ -157,3 +157,84 @@ def test_asked_answer_is_not_overwritten_by_background_refresh(page):
     page.wait_for_timeout(800)  # longer than the refresh debounce
     assert page.is_visible("#answer .verify.rejected")
     assert page.text_content("#answer .value") == "4 retries"
+
+
+def test_evidence_profile_and_drift_explain_the_noise(page):
+    value_is(page, "Tuesday 10:00")
+    page.wait_for_selector("#evidence-card:not([hidden]) .ev")
+    assert page.locator("#evidence .ev").count() == 12
+    assert page.text_content("#evidence .ev-figure .num") == "2"
+    lead = page.text_content("#evidence .ev-lead")
+    assert "only 2" in lead and "nobody approved" in lead
+    rows = page.locator("#drift tbody tr")
+    assert rows.count() == 6
+    assert rows.first.text_content().startswith("Staff 09")
+    notice = page.text_content("#drift .notice-text")
+    assert "Tuesday 10:00" in notice and "replacing Friday 18:00" in notice
+    assert "Friday 20:00 was never approved" in notice
+    page.click("#evidence .ev.st-in_force")
+    page.wait_for_selector("dialog[open] .record-text")
+    assert "D003" in page.text_content("dialog[open] .record-id")
+
+
+def test_no_evidence_or_drift_for_a_restricted_project(page):
+    value_is(page, "Tuesday 10:00")
+    page.click('#projects button:has-text("Ember mobile")')
+    page.wait_for_selector("#answer .badge.access_denied")
+    page.wait_for_timeout(300)
+    assert page.is_hidden("#evidence-card") and page.is_hidden("#drift-card")
+    assert page.locator("#evidence .ev").count() == 0
+
+
+def test_catch_up_lists_changes_and_jumps_to_the_decision(page):
+    value_is(page, "Tuesday 10:00")
+    page.click("#tab-catchup")
+    page.wait_for_selector("#catchup .cu-entry")
+    # Only the catch-up view is visible: hidden views must stay hidden whatever their layout.
+    assert page.is_hidden("#view-decisions") and page.is_hidden("#asof-field")
+    first = page.locator("#catchup .cu-entry").first
+    assert "Atlas checkout" in first.text_content()
+    assert "Tuesday 10:00" in first.text_content() and "Changed" in first.text_content()
+    body = page.text_content("#catchup")
+    assert "Ember mobile" not in body and "4" in page.text_content("#catchup .cu-summary")
+    first.locator("button.link").click()
+    page.wait_for_selector("#view-decisions:not([hidden])")
+    value_is(page, "Tuesday 10:00")
+    assert page.input_value("#asof").startswith(page.input_value("#back")[:10])
+
+
+def test_catch_up_follows_the_role(page):
+    value_is(page, "Tuesday 10:00")
+    page.click("#tab-catchup")
+    page.wait_for_selector("#catchup .cu-entry")
+    page.fill("#since", "2026-08-15T00:00")
+    page.fill("#back", "2026-08-25T00:00")
+    page.dispatch_event("#back", "change")
+    page.click('#roles button:has-text("Manager")')
+    page.wait_for_function(
+        "document.querySelector('#catchup')?.textContent.includes('Ember mobile')"
+    )
+    page.click('#roles button:has-text("Staff")')
+    page.wait_for_function(
+        "!document.querySelector('#catchup')?.textContent.includes('Ember mobile')"
+    )
+    assert "24-hour" not in page.text_content("#catchup")
+
+
+def test_phone_width_has_no_horizontal_scroll(base_url):
+    try:
+        with playwright.sync_playwright() as p:
+            browser = p.chromium.launch()
+            pg = browser.new_page(viewport={"width": 390, "height": 844})
+            pg.goto(base_url)
+            value_is(pg, "Tuesday 10:00")
+            for tab in ("#tab-catchup", "#tab-handover", "#tab-decisions"):
+                pg.click(tab)
+                pg.wait_for_timeout(300)
+                overflow = pg.evaluate("document.scrollingElement.scrollWidth - innerWidth")
+                assert overflow <= 0, (tab, overflow)
+            browser.close()
+    except playwright.Error as exc:
+        if "Executable doesn't exist" in str(exc):
+            pytest.skip("Playwright Chromium not installed")
+        raise

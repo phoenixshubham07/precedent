@@ -1,11 +1,11 @@
 "use strict";
 
-// Precedent web UI. No dependencies. Every string from the API is rendered as text,
-// never as HTML, because record contents are untrusted data.
+// Precedent web UI. No dependencies and no external assets. Every string from the API is
+// rendered as text, never as HTML, because record contents are untrusted data.
 
 const ROLES = ["External", "Staff", "Manager"];
 const STATUS_LABEL = {
-  answered: "Approved decision",
+  answered: "In force",
   no_approved_decision: "No decision yet",
   conflict: "Conflicting decisions",
   access_denied: "Access denied",
@@ -19,13 +19,33 @@ const ACT = {
   confirmation: { letter: "M", label: "Meeting confirmation", lane: 0 },
   proposal: { letter: "P", label: "Proposal", lane: 0 },
   alternative: { letter: "A", label: "Unapproved alternative", lane: 1 },
-  stale: { letter: "S", label: "Stale echo", lane: 1 },
+  stale: { letter: "S", label: "Outdated repeat", lane: 1 },
   question: { letter: "?", label: "Question", lane: 2 },
-  pointer: { letter: "→", label: "Evidence pointer", lane: 2 },
+  pointer: { letter: "→", label: "Pointer to evidence", lane: 2 },
 };
-const LANES = ["Decisions", "Noise", "Questions"];
+const LANES = ["Decided", "Noise", "Asked"];
+const STANDING = {
+  in_force: { label: "The decision in force", newest: "is the decision itself" },
+  agrees: { label: "Agrees with it", newest: "agrees with it" },
+  superseded: { label: "Approved, later replaced", newest: "is a replaced decision" },
+  outdated: { label: "Repeats a replaced value", newest: "repeats a replaced value" },
+  unapproved: { label: "States a value nobody approved", newest: "states a value nobody approved" },
+  disputed: { label: "Approved, but contradicted", newest: "is a disputed approval" },
+  unresolved: { label: "Nothing approved to compare with", newest: "is not an approval" },
+};
+const STANDING_ORDER = ["in_force", "agrees", "superseded", "outdated", "unapproved", "disputed", "unresolved"];
+const CHANGE_LABEL = {
+  decided: "New decision",
+  changed: "Changed",
+  reapproved: "Re-approved",
+  conflict: "Conflict",
+  opened: "Under discussion",
+};
 
-const ui = { role: "Staff", asOf: "", project: null, projects: [], events: [], view: "decisions", person: null };
+const ui = {
+  role: "Staff", asOf: "", project: null, projects: [], events: [], accessible: false,
+  view: "decisions", person: null, pinned: false, since: "", back: "", span: null,
+};
 
 // ---------------------------------------------------------------- helpers
 
@@ -38,7 +58,7 @@ function el(tag, attrs = {}, ...children) {
     else node.setAttribute(k, v === true ? "" : v);
   }
   for (const c of children.flat()) {
-    if (c === null || c === undefined || c === false) continue;
+    if (c === null || c === undefined || c === false || c === "") continue;
     node.append(c instanceof Node ? c : document.createTextNode(String(c)));
   }
   return node;
@@ -50,7 +70,8 @@ async function api(path, options) {
   let body = {};
   try { body = await res.json(); } catch { /* non-JSON error page */ }
   if (!res.ok) {
-    const err = new Error(typeof body.detail === "string" ? body.detail : res.statusText);
+    const detail = Array.isArray(body.detail) ? body.detail.map((d) => d.msg).join("; ") : body.detail;
+    const err = new Error(typeof detail === "string" && detail ? detail : res.statusText);
     err.status = res.status;
     throw err;
   }
@@ -64,21 +85,35 @@ function toLocalInput(date) {
   const p = (n) => String(n).padStart(2, "0");
   return `${date.getFullYear()}-${p(date.getMonth() + 1)}-${p(date.getDate())}T${p(date.getHours())}:${p(date.getMinutes())}`;
 }
-const fmt = (iso) => (iso ? iso.replace("T", " ") : "");
+const DAY = new Intl.DateTimeFormat("en-GB", { weekday: "short", day: "numeric", month: "short", year: "numeric" });
+const SHORT = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short" });
+const CLOCK = new Intl.DateTimeFormat("en-GB", { hour: "2-digit", minute: "2-digit", hour12: false });
+const when = (iso) => (iso ? `${DAY.format(new Date(iso))}, ${CLOCK.format(new Date(iso))}` : "");
+const day = (iso) => (iso ? SHORT.format(new Date(iso)) : "");
+const clock = (iso) => (iso ? CLOCK.format(new Date(iso)) : "");
+const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
+function later(hours) {
+  if (hours < 1) return `${Math.max(1, Math.round(hours * 60))} min later`;
+  if (hours < 24) return `${Math.round(hours)} h later`;
+  const d = Math.floor(hours / 24);
+  const h = Math.round(hours - d * 24);
+  return h ? `${d} d ${h} h later` : `${d} d later`;
+}
 function debounce(fn, ms) {
   let t;
   return (...args) => { clearTimeout(t); t = setTimeout(() => fn(...args), ms); };
 }
-
 function showError(target, err) {
   target.replaceChildren(el("p", { class: "empty" }, `Could not load: ${err.message}`));
+}
+function chip(id, cls = "") {
+  return el("button", { type: "button", class: `chip ${cls}`, onclick: () => openRecord(id), title: "Open record" }, id);
 }
 
 // ---------------------------------------------------------------- controls
 
 function renderRoles() {
-  const box = $("#roles");
-  box.replaceChildren(
+  $("#roles").replaceChildren(
     ...ROLES.map((r) =>
       el("button", {
         type: "button", role: "radio", "aria-checked": String(r === ui.role),
@@ -94,6 +129,7 @@ async function setRole(role) {
   await loadProjects();
   if (ui.project) await selectProject(ui.project, { keepTime: true });
   if (ui.person) await selectPerson(ui.person);
+  if (ui.view === "catchup") await openCatchUp();
 }
 
 function setAsOf(value, { fromSlider = false } = {}) {
@@ -105,7 +141,20 @@ function setAsOf(value, { fromSlider = false } = {}) {
   if (ui.view === "handover" && ui.person) selectPerson(ui.person);
 }
 
-// ---------------------------------------------------------------- projects
+function setView(view) {
+  ui.view = view;
+  for (const v of ["decisions", "catchup", "handover"]) {
+    $(`#tab-${v}`).setAttribute("aria-selected", String(view === v));
+    $(`#nav-${v}`).hidden = view !== v;
+    $(`#view-${v}`).hidden = view !== v;
+  }
+  // Catch-up has its own window; the header's single moment does not apply there.
+  $("#asof-field").hidden = view === "catchup";
+  if (view === "handover" && !$("#people").children.length) loadPeople();
+  if (view === "catchup") openCatchUp();
+}
+
+// ---------------------------------------------------------------- register
 
 async function loadProjects() {
   const list = $("#projects");
@@ -123,9 +172,9 @@ async function loadProjects() {
           "aria-current": String(p.project_id === ui.project),
           onclick: () => { ui.pinned = false; selectProject(p.project_id); },
         },
-        el("span", { class: "pname" }, p.accessible ? "" : "🔒 ", p.name),
+        el("span", { class: "pname" }, p.name, p.accessible ? null : el("span", { class: "restricted-tag" }, "Restricted")),
         el("span", { class: "pid" }, p.project_id),
-        el("span", { class: "pattr" }, p.accessible ? p.attributes.join(", ") : "no access as " + ui.role)),
+        el("span", { class: "pattr" }, p.accessible ? p.attributes.join(", ") : `not open to ${ui.role}`)),
       )),
   );
 }
@@ -135,16 +184,17 @@ async function selectProject(projectId, { keepTime = false } = {}) {
     // Never leave the previous project's answer on screen while the new one loads.
     $("#answer").replaceChildren(el("p", { class: "empty" }, "Loading…"));
     $("#compare").replaceChildren();
+    hideInsights();
   }
   ui.project = projectId;
-  for (const b of document.querySelectorAll(".project-list button")) {
+  for (const b of document.querySelectorAll("#projects button")) {
     b.setAttribute("aria-current", String(b.querySelector(".pid")?.textContent === projectId));
   }
   try {
     const data = await api(`/api/v1/projects/${encodeURIComponent(projectId)}/events?${query({ role: ui.role })}`);
     ui.events = data.accessible ? data.events : [];
     ui.accessible = data.accessible;
-  } catch (err) {
+  } catch {
     ui.events = [];
     ui.accessible = false;
   }
@@ -155,7 +205,7 @@ async function selectProject(projectId, { keepTime = false } = {}) {
   await refreshState();
 }
 
-// ---------------------------------------------------------------- answer
+// ---------------------------------------------------------------- the answer
 
 // Only the newest request may render. While the slider is dragged, responses can arrive
 // out of order; an older answer must never overwrite a newer one.
@@ -164,7 +214,6 @@ let latestRequest = 0;
 const refreshState = debounce(async () => {
   if (!ui.project) return;
   const seq = ++latestRequest;
-  const target = $("#answer");
   try {
     const s = await api(
       `/api/v1/projects/${encodeURIComponent(ui.project)}/state?${query({ role: ui.role, as_of: ui.asOf })}`,
@@ -174,90 +223,180 @@ const refreshState = debounce(async () => {
     // until they change project, role or time; background refreshes must not replace it.
     if (!ui.pinned) renderAnswer(s, s.answer);
   } catch (err) {
-    if (seq === latestRequest && !ui.pinned) showError(target, err);
+    if (seq === latestRequest && !ui.pinned) { showError($("#answer"), err); hideInsights(); }
   }
   renderCompare(seq);
 }, 90);
 
-function chip(id, cls = "") {
-  return el("button", { type: "button", class: `chip ${cls}`, onclick: () => openRecord(id), title: "Open record" }, id);
-}
-
-function mentionBlock(title, items, cls) {
-  if (!items || !items.length) return null;
-  return el("div", {},
-    el("h3", {}, title),
-    ...items.map((m) =>
-      el("div", { class: `mention ${cls}` },
-        el("div", { class: "mval" }, m.value),
-        el("div", { class: "chips" }, ...m.record_ids.map((id) => chip(id))))),
-  );
+function fact(label, ...content) {
+  const items = content.flat().filter((c) => c !== null && c !== undefined && c !== false && c !== "");
+  if (!items.length) return [];
+  return [el("dt", {}, label), el("dd", {}, ...items)];
 }
 
 function renderAnswer(s, prose, rewrite) {
   const target = $("#answer");
   const status = s.status || "not_understood";
-  const head = el("div", { class: "answer-head" },
-    el("span", { class: `badge ${status}` }, STATUS_LABEL[status] || status),
-    el("span", { class: "meta" },
-      [s.project_name && `${s.project_name} (${s.project_id})`, s.as_of && `as of ${fmt(s.as_of)}`, s.role && `viewing as ${s.role}`]
-        .filter(Boolean).join(" · ")));
+  const head = el("div", { class: "ruling-head" },
+    el("p", { class: "eyebrow meta" },
+      [s.project_name, s.project_id, s.attribute].filter(Boolean).join(" · ") || "Your question"),
+    el("p", { class: "context" },
+      [s.as_of && `as of ${when(s.as_of)}`, s.role && `reading as ${s.role}`].filter(Boolean).join(" · ")));
+  const stamp = el("span", { class: `badge ${status}` }, STATUS_LABEL[status] || status);
+  const parts = [head];
+  const facts = [];
+  target.classList.toggle("dim", status !== "answered");
 
-  const body = [];
   if (status === "answered") {
-    body.push(
-      el("div", { class: "attr" }, `Approved ${s.attribute}`),
+    const decided = (s.history || []).find((h) => h.record_id === s.sources[0]);
+    parts.push(el("div", { class: "ruling-main" },
+      stamp,
       el("div", { class: "value" }, s.value),
-      el("div", { class: "meta" }, `Decided ${fmt(s.decided_at)}`),
+      el("p", { class: "since" }, `In force since ${when(s.decided_at)}, set by`, chip(s.sources[0], "primary"),
+        decided?.title || null)));
+    const replaced = (s.history || []).filter((h) => h.superseded_by).reverse();
+    facts.push(
+      ...fact("Why", s.rationale ? el("span", { class: "why" }, s.rationale) : null,
+        ...(s.rationale_sources || []).slice(0, 2).map((id) => chip(id))),
+      ...fact("Replaced", ...replaced.flatMap((h) => [
+        el("s", { class: "old" }, h.value), el("span", { class: "reasons" }, `approved ${day(h.decided_at)}`), chip(h.record_id, "old")])),
+      ...fact("Confirmed", ...s.sources.slice(1).map((id) => chip(id, "primary"))),
+      ...fact("Open items",
+        s.open_tasks.length + s.open_questions.length
+          ? el("span", { class: "reasons" }, [s.open_tasks.length && plural(s.open_tasks.length, "task", "tasks"),
+            s.open_questions.length && plural(s.open_questions.length, "question", "questions")].filter(Boolean).join(", "))
+          : null,
+        ...s.open_tasks.map((id) => chip(id)), ...s.open_questions.slice(0, 6).map((id) => chip(id))),
+      ...fact("Confidence",
+        el("span", {}, `${Math.round((s.confidence || 0) * 100)}%`),
+        el("span", { class: `meter ${s.confidence < 0.6 ? "low" : ""}` }, el("span", { style: `width:${Math.round((s.confidence || 0) * 100)}%` })),
+        el("span", { class: "reasons" }, (s.confidence_reasons || []).join(" · "))),
     );
-    if (s.rationale) body.push(el("p", { class: "rationale" }, el("strong", {}, "Why: "), s.rationale));
-  } else if (status === "conflict") {
-    body.push(el("div", { class: "value" }, "Records disagree"));
-    body.push(el("div", { class: "chips" }, ...s.conflicts.map((c) => chip(c.record_id))));
   } else if (status === "no_approved_decision") {
-    body.push(el("div", { class: "value" }, "Nothing approved yet"));
-  }
-  if (rewrite && rewrite.verified) {
-    body.push(el("p", { class: "prose" }, rewrite.text));
-    body.push(el("p", { class: "verify ok" },
-      `✓ Every sentence verified against the sources (${rewrite.verifier}). `,
-      el("span", { class: "meta" }, `Rewritten by ${rewrite.model}.`)));
+    parts.push(el("div", { class: "ruling-main" }, stamp, el("div", { class: "value" }, "Nothing approved yet")));
+    facts.push(
+      ...fact("Proposed", ...(s.proposals || []).flatMap((m) => [el("span", {}, m.value), ...m.record_ids.map((id) => chip(id))])),
+      ...fact("Suggested", ...(s.alternatives || []).flatMap((m) => [el("span", {}, m.value), ...m.record_ids.slice(0, 4).map((id) => chip(id))])),
+      ...fact("Note", el("span", { class: "reasons" }, "Proposals and suggestions are not decisions. Precedent will not guess.")),
+    );
+  } else if (status === "conflict") {
+    parts.push(el("div", { class: "ruling-main" }, stamp, el("div", { class: "value" }, "Approved records disagree")));
+    facts.push(...fact("Approved", ...s.conflicts.flatMap((c) => [el("span", {}, c.value), el("span", { class: "reasons" }, day(c.decided_at)), chip(c.record_id)])),
+      ...fact("Note", el("span", { class: "reasons" }, "Neither approval replaces the other. Ask the decision owner which stands.")));
+  } else if (status === "access_denied") {
+    parts.push(el("div", { class: "ruling-main" }, stamp, el("div", { class: "value" }, "Restricted")));
+    facts.push(...fact("Note", el("span", { class: "reasons" },
+      `${s.project_name || "This project"} is not open to ${s.role}. Nothing from it is shown, not even whether a decision exists.`)));
+  } else if (status === "no_records") {
+    parts.push(el("div", { class: "ruling-main" }, stamp, el("div", { class: "value" }, "Nothing on record")));
+    facts.push(...fact("Note", el("span", { class: "reasons" }, `No record about ${s.project_name} existed on ${when(s.as_of)}.`)));
   } else {
-    if (prose) body.push(el("p", { class: "prose" }, prose));
-    if (rewrite) {
-      body.push(el("p", { class: "verify rejected" },
-        `Plain-English rewrite not shown: ${rewrite.reason}. This is the cited answer.`));
-    }
+    parts.push(el("div", { class: "ruling-main" }, stamp, el("div", { class: "value" }, "No answer")));
   }
+  if (facts.length) parts.push(el("dl", { class: "facts" }, ...facts));
 
-  const evidence = [];
-  if (s.sources?.length) {
-    evidence.push(el("div", {}, el("h3", {}, "Sources"),
-      el("div", { class: "chips" }, ...s.sources.map((id) => chip(id, "primary")))));
+  const words = [];
+  if (rewrite && rewrite.verified) {
+    words.push(el("blockquote", { class: "prose rewritten" }, rewrite.text),
+      el("p", { class: "verify ok" }, `Verified: every sentence was checked against the cited records (${rewrite.verifier}). Written by ${rewrite.model}.`));
+  } else {
+    if (prose) words.push(el("blockquote", { class: "prose" }, prose));
+    if (rewrite) words.push(el("p", { class: "verify rejected" }, `Plain-English version withheld: ${rewrite.reason}. This is the cited answer.`));
   }
-  if (s.superseded_sources?.length) {
-    evidence.push(el("div", {}, el("h3", {}, "Superseded"),
-      el("div", { class: "chips" }, ...s.superseded_sources.map((id) => chip(id, "old")))));
-  }
-  evidence.push(mentionBlock("Not approved, do not act on", s.alternatives, "alt"));
-  evidence.push(mentionBlock("Outdated values still repeated", s.stale, "stale"));
-  evidence.push(mentionBlock("Pending proposals", s.proposals, ""));
-  if (s.open_tasks?.length || s.open_questions?.length) {
-    evidence.push(el("div", {}, el("h3", {}, "Still needs attention"),
-      el("div", { class: "chips" }, ...s.open_tasks.map((id) => chip(id)), ...s.open_questions.slice(0, 6).map((id) => chip(id)))));
-  }
-  const ev = evidence.filter(Boolean);
+  if (words.length) parts.push(el("div", { class: "prose-wrap" }, ...words));
+  target.replaceChildren(...parts);
 
-  const conf = status === "answered" || status === "conflict"
-    ? el("div", { class: "confidence" },
-        el("span", { class: "meta" }, `Confidence ${Math.round((s.confidence || 0) * 100)}%`),
-        el("span", { class: `meter ${s.confidence < 0.6 ? "low" : ""}` },
-          el("span", { style: `width:${Math.round((s.confidence || 0) * 100)}%` })),
-        el("span", { class: "meta" }, (s.confidence_reasons || []).join(" · ")))
-    : null;
+  renderEvidence(s);
+  renderDrift(s);
+}
 
-  const parts = [head, ...body, ev.length ? el("div", { class: "evidence" }, ...ev) : null, conf];
-  target.replaceChildren(...parts.filter(Boolean)); // replaceChildren would print "null"
+// ---------------------------------------------------------------- evidence profile
+
+function hideInsights() {
+  $("#evidence-card").hidden = true;
+  $("#drift-card").hidden = true;
+}
+
+function renderEvidence(s) {
+  const card = $("#evidence-card");
+  const ev = s.evidence;
+  if (!ev || !ev.total) { card.hidden = true; $("#evidence").replaceChildren(); return; }
+  card.hidden = false;
+  const topic = s.attribute || "value";
+  const newest = ev.items[ev.items.length - 1];
+  let sentence;
+  if (s.status === "answered") {
+    sentence = [`Of ${ev.total} records that state a ${topic}, `, el("b", {}, `only ${ev.reliable}`),
+      ` ${ev.reliable === 1 ? "matches" : "match"} the decision in force. A search would have returned all ${ev.total}; the newest one ${STANDING[newest.standing].newest}.`];
+  } else if (s.status === "conflict") {
+    sentence = [`Of ${ev.total} records that state a ${topic}, none can be relied on alone: two approvals disagree.`];
+  } else {
+    sentence = [`Of ${ev.total} records that state a ${topic}, none is an approved decision. Nothing can be relied on yet.`];
+  }
+  const figure = el("div", { class: "ev-figure", "aria-hidden": "true" },
+    el("span", { class: "num" }, String(ev.reliable)), el("span", { class: "den" }, `/ ${ev.total}`));
+  const strip = el("ol", { class: "ev-strip", "aria-label": "Records that state a value, oldest first" },
+    ...ev.items.map((i) => el("li", {},
+      el("button", {
+        type: "button", class: `ev st-${i.standing}`,
+        title: `${i.record_id} · ${STANDING[i.standing].label} · ${i.value} · ${when(i.at)} · ${i.author_name}`,
+        "aria-label": `${i.record_id}, ${STANDING[i.standing].label}: ${i.value}, ${when(i.at)}`,
+        onclick: () => openRecord(i.record_id),
+      },
+      el("span", { class: "ev-id" }, `${i.record_id} · ${i.kind}`),
+      el("span", { class: "ev-val" }, i.value),
+      el("span", { class: "ev-when" }, `${day(i.at)} · ${i.author_name}`)))));
+  const legend = el("ul", { class: "ev-legend" },
+    ...STANDING_ORDER.filter((k) => ev.counts[k]).map((k) =>
+      el("li", {}, el("i", { class: `sw st-${k}`, "aria-hidden": "true" }), el("span", {}, STANDING[k].label), el("b", {}, ev.counts[k]))));
+  $("#evidence").replaceChildren(
+    el("div", { class: "ev-lead" }, figure, el("p", {}, ...sentence)),
+    strip, legend);
+}
+
+// ---------------------------------------------------------------- drift
+
+function noticeText(s) {
+  const replaced = [...new Set((s.history || []).filter((h) => h.superseded_by).map((h) => h.value))]
+    .filter((v) => v !== s.value);
+  const unapproved = [...new Set((s.drift || []).filter((d) => d.kind === "contradicts").map((d) => d.value))];
+  let text = `${s.project_name}: the approved ${s.attribute} is ${s.value} (${s.sources[0]}, ${when(s.decided_at)})`;
+  if (replaced.length) text += `, replacing ${replaced.join(" and ")}`;
+  text += ".";
+  if (s.rationale && !s.rationale.startsWith("initial approval")) text += ` Reason: ${s.rationale}.`;
+  if (unapproved.length) text += ` ${unapproved.join(" and ")} ${unapproved.length === 1 ? "was" : "were"} never approved.`;
+  return text;
+}
+
+function renderDrift(s) {
+  const card = $("#drift-card");
+  const items = s.drift || [];
+  if (s.status !== "answered" || !items.length) { card.hidden = true; $("#drift").replaceChildren(); return; }
+  card.hidden = false;
+  const people = [...new Set(items.map((d) => d.author_name))];
+  const lead = el("p", { class: "lead" },
+    "After it was decided, ", el("b", {}, plural(people.length, "person", "people")), " wrote ",
+    el("b", {}, plural(items.length, "record", "records")), " that still say something else.");
+  const table = el("table", { class: "ledger" },
+    el("thead", {}, el("tr", {}, el("th", {}, "Who"), el("th", {}, "Said"), el("th", {}, "When"), el("th", {}, "Record"))),
+    el("tbody", {}, ...items.map((d) => el("tr", {},
+      el("td", { class: "who" }, d.author_name),
+      el("td", {},
+        el("span", { class: d.kind === "repeats_replaced" ? "said-old" : "said-unapproved" }, d.value),
+        el("span", { class: "tag" }, d.kind === "repeats_replaced" ? "replaced value" : "never approved")),
+      el("td", {}, `${day(d.at)}, ${clock(d.at)}`, " ", el("span", { class: "gap" }, later(d.hours_after))),
+      el("td", {}, chip(d.record_id))))));
+  const text = noticeText(s);
+  const copy = el("button", { type: "button", class: "ghost", onclick: async (e) => {
+    const btn = e.currentTarget;
+    try { await navigator.clipboard.writeText(text); btn.textContent = "Copied"; } catch { btn.textContent = "Select the text to copy"; }
+    setTimeout(() => { btn.textContent = "Copy notice"; }, 1800);
+  } }, "Copy notice");
+  const notice = el("div", { class: "notice" },
+    el("span", { class: "label" }, "Correction notice, generated from the record"),
+    el("p", { class: "notice-text" }, text), copy,
+    el("p", { class: "notice-to" }, `Send to: ${people.join(", ")}`));
+  $("#drift").replaceChildren(lead, table, notice);
 }
 
 // ---------------------------------------------------------------- timeline
@@ -265,7 +404,7 @@ function renderAnswer(s, prose, rewrite) {
 function renderTimeline() {
   const box = $("#timeline");
   if (!ui.accessible) {
-    box.replaceChildren(el("p", { class: "locked-msg" }, `🔒 ${ui.role} may not open this project, so no records are shown.`));
+    box.replaceChildren(el("p", { class: "locked-msg" }, `${ui.role} may not open this project, so no records are shown.`));
     return;
   }
   if (!ui.events.length) {
@@ -289,14 +428,14 @@ function renderTimeline() {
       const meta = ACT[e.act];
       if (!meta || meta.lane !== i) continue;
       const t = new Date(e.timestamp).getTime();
-      nudge = t - lastT < minGap ? nudge + 24 : 0;
+      nudge = t - lastT < minGap ? nudge + 23 : 0;
       lastT = t;
       track.append(el("button", {
         type: "button",
         class: `marker act-${e.act} ${t > now ? "future" : ""}`,
         style: `left:calc(${pct(t)} + ${nudge}px)`,
-        title: `${e.record_id} · ${meta.label}${e.value ? ": " + e.value : ""} · ${fmt(e.timestamp)}`,
-        "aria-label": `${e.record_id}, ${meta.label}, ${fmt(e.timestamp)}`,
+        title: `${e.record_id} · ${meta.label}${e.value ? ": " + e.value : ""} · ${when(e.timestamp)}`,
+        "aria-label": `${e.record_id}, ${meta.label}, ${when(e.timestamp)}`,
         onclick: () => setAsOf(e.timestamp),
       }, meta.letter));
     }
@@ -327,15 +466,19 @@ function renderTimeline() {
     refreshState();
   });
 
+  // Day ticks, thinned so labels never collide.
+  const days = [];
+  const first = new Date(t0); first.setHours(0, 0, 0, 0); first.setDate(first.getDate() + 1);
+  for (let d = first; d.getTime() < t1; d = new Date(d.getTime() + 86400e3)) days.push(d.getTime());
+  const room = Math.max(2, Math.floor(((box.clientWidth || 900) - 110) / 64));
+  const every = Math.max(1, Math.ceil(days.length / room));
+  const axis = el("div", { class: "axis", "aria-hidden": "true" },
+    ...days.filter((_, i) => i % every === 0).map((t) => el("span", { style: `left:${pct(t)}` }, SHORT.format(new Date(t)))));
+
   const legend = el("div", { class: "legend" },
     ...Object.entries(ACT).map(([act, m]) => el("span", {}, el("i", { class: `act-${act}` }, m.letter), m.label)));
 
-  box.replaceChildren(
-    lanesBox,
-    el("div", { class: "slider-row" }, slider),
-    el("div", { class: "axis" }, el("span", {}, fmt(toLocalInput(new Date(t0)))), el("span", {}, fmt(toLocalInput(new Date(t1))))),
-    legend,
-  );
+  box.replaceChildren(lanesBox, el("div", { class: "slider-row" }, slider), axis, legend);
 }
 
 // ---------------------------------------------------------------- compare roles
@@ -349,14 +492,14 @@ async function renderCompare(seq) {
   let comparable = [];
   try {
     comparable = (await api(`/api/v1/roles?${query({ role: ui.role })}`)).map((r) => r.role);
-  } catch { /* fall through with nothing to compare */ }
+  } catch { /* nothing to compare */ }
   const cards = await Promise.all(comparable.map(async (role) => {
     try {
       const s = await api(`/api/v1/projects/${encodeURIComponent(ui.project)}/state?${query({ role, as_of: ui.asOf })}`);
       return el("div", { class: "mini" },
-        el("div", { class: "role" }, role),
+        el("div", { class: "role" }, role === ui.role ? `${role} (you)` : role),
         el("span", { class: `badge ${s.status}` }, STATUS_LABEL[s.status] || s.status),
-        el("div", { class: "mvalue" }, s.value || "—"),
+        el("div", { class: "mvalue" }, s.value || "No value"),
         el("div", { class: "meta" }, s.sources?.length ? `Sources: ${s.sources.join(", ")}` : "No sources shared"));
     } catch (err) {
       return el("div", { class: "mini" }, el("div", { class: "role" }, role), el("p", { class: "meta" }, err.message));
@@ -372,15 +515,16 @@ async function openRecord(id) {
   try {
     const r = await api(`/api/v1/records/${encodeURIComponent(id)}?${query({ role: ui.role })}`);
     body.replaceChildren(
-      el("h2", { class: "card-title" }, `${r.record_id}${r.title ? " · " + r.title : ""}`),
+      el("div", {}, el("p", { class: "record-id" }, `${r.record_id} · ${r.kind}`),
+        el("h2", { class: "record-title" }, r.title || `${r.kind[0].toUpperCase()}${r.kind.slice(1)} ${r.record_id}`)),
       el("p", { class: "record-text" }, r.text),
       el("dl", { class: "kv" },
-        ...[["Kind", r.kind], ["Project", r.project_id], ["Time", fmt(r.timestamp)], ["Author", r.author_id],
-          ["Status", r.status || "—"], ["Visibility", r.visibility]].flatMap(([k, v]) => [el("dt", {}, k), el("dd", {}, v)])),
+        ...[["Project", r.project_id], ["Time", when(r.timestamp)], ["Author", r.author_id],
+          ["Status", r.status || "none"], ["Visibility", r.visibility]].flatMap(([k, v]) => [el("dt", {}, k), el("dd", {}, v)])),
     );
   } catch (err) {
-    body.replaceChildren(el("h2", { class: "card-title" }, id),
-      el("p", { class: "meta" }, err.status === 404 ? `Not available to ${ui.role}.` : err.message));
+    body.replaceChildren(el("p", { class: "record-id" }, id),
+      el("p", { class: "empty" }, err.status === 404 ? `Not available to ${ui.role}.` : err.message));
   }
   $("#record-dialog").showModal();
 }
@@ -392,6 +536,8 @@ async function onAsk(event) {
   const question = $("#question").value.trim();
   if (!question) return;
   const note = $("#parse-note");
+  const button = $("#ask-form button[type=submit]");
+  button.disabled = true;
   try {
     const res = await api("/api/v1/ask", {
       method: "POST",
@@ -407,25 +553,114 @@ async function onAsk(event) {
       ui.pinned = true;
       renderAnswer(res.state, res.answer, res.rewrite);
     } else {
+      hideInsights();
       renderAnswer({ status: res.status }, res.answer);
     }
   } catch (err) {
     showError($("#answer"), err);
+  } finally {
+    button.disabled = false;
   }
 }
 
-// ---------------------------------------------------------------- handover
+// ---------------------------------------------------------------- catch up
 
-function setView(view) {
-  ui.view = view;
-  $("#tab-decisions").setAttribute("aria-selected", String(view === "decisions"));
-  $("#tab-handover").setAttribute("aria-selected", String(view === "handover"));
-  $("#nav-decisions").hidden = view !== "decisions";
-  $("#nav-handover").hidden = view !== "handover";
-  $("#view-decisions").hidden = view !== "decisions";
-  $("#view-handover").hidden = view !== "handover";
-  if (view === "handover" && !$("#people").children.length) loadPeople();
+let latestCatchUp = 0;
+
+async function openCatchUp() {
+  if (!ui.since) {
+    try { ui.span = await api(`/api/v1/span?${query({ role: ui.role })}`); } catch { ui.span = null; }
+    if (ui.span?.first) {
+      // A default absence: from three days after the first record, for five days.
+      const from = new Date(ui.span.first); from.setHours(0, 0, 0, 0); from.setDate(from.getDate() + 3);
+      const back = new Date(from); back.setDate(back.getDate() + 5);
+      ui.since = toLocalInput(from);
+      ui.back = toLocalInput(back);
+      $("#since").value = ui.since;
+      $("#back").value = ui.back;
+    }
+  }
+  await loadCatchUp();
 }
+
+async function loadCatchUp() {
+  const box = $("#catchup");
+  if (!ui.since) {
+    box.replaceChildren(el("p", { class: "empty" }, `${ui.role} may not read any records, so there is nothing to catch up on.`));
+    return;
+  }
+  const seq = ++latestCatchUp;
+  try {
+    const c = await api(`/api/v1/changes?${query({ role: ui.role, since: ui.since, until: ui.back })}`);
+    if (seq === latestCatchUp) renderCatchUp(c);
+  } catch (err) {
+    if (seq === latestCatchUp) showError(box, err);
+  }
+}
+
+async function openProjectAt(projectId, asOf) {
+  ui.asOf = asOf || "";
+  $("#asof").value = ui.asOf;
+  ui.pinned = false;
+  setView("decisions");
+  await selectProject(projectId, { keepTime: true });
+}
+
+function cuEntry(x, until) {
+  const none = (st) => ({ no_records: "no records yet", conflict: "conflicting approvals" }[st] || "nothing approved");
+  const before = x.before.value ? el("s", { class: "was" }, x.before.value) : el("span", { class: "was none" }, none(x.before.status));
+  const after = x.after.value ? el("b", { class: "now" }, x.after.value) : el("span", { class: "now none" }, none(x.after.status));
+  const steps = x.steps.length > 1
+    ? el("p", { class: "cu-steps" }, "Approved meanwhile:",
+      ...x.steps.flatMap((st, i) => [i ? "then" : null, el("span", {}, st.value), chip(st.record_id)]))
+    : null;
+  const why = x.after.rationale && x.after.value && !x.after.rationale.startsWith("initial approval")
+    ? el("p", { class: "cu-why" }, `Why: ${x.after.rationale}`, ...(x.after.rationale_sources || []).slice(0, 1).map((id) => chip(id)))
+    : null;
+  const people = new Set(x.drift.map((d) => d.author_name));
+  const flags = [
+    x.drift.length && `${plural(x.drift.length, "later record", "later records")} from ${plural(people.size, "person", "people")} still contradict it`,
+    x.new_questions.length && plural(x.new_questions.length, "new question", "new questions"),
+  ].filter(Boolean);
+  return el("li", { class: `cu-entry k-${x.kind}` },
+    el("div", { class: "cu-when" }, x.at ? [el("span", {}, day(x.at)), el("span", {}, clock(x.at))] : el("span", {}, "ongoing")),
+    el("div", { class: "cu-main" },
+      el("h3", {},
+        el("button", { type: "button", class: "link", onclick: () => openProjectAt(x.project_id, until) }, x.project_name),
+        el("span", { class: "cu-attr" }, `${x.project_id} · ${x.attribute}`)),
+      el("p", { class: "cu-change" }, before, el("span", { class: "arrow", "aria-hidden": "true" }, "→"), after,
+        el("span", { class: `badge k-${x.kind}` }, CHANGE_LABEL[x.kind] || x.kind)),
+      steps, why,
+      flags.length ? el("p", { class: "cu-flags" }, flags.join(" · ")) : null));
+}
+
+function renderCatchUp(c) {
+  const until = ui.back || "";
+  const parts = [
+    el("header", { class: "sheet-head" },
+      el("h2", {}, "While you were away"),
+      el("p", { class: "hint" }, `${when(c.since)} to ${ui.back ? when(c.until) : "now"} · reading as ${c.role}`)),
+    el("p", { class: "cu-summary" },
+      el("span", {}, el("b", {}, String(c.changes.length)), c.changes.length === 1 ? "decision changed or made" : "decisions changed or made"),
+      el("span", {}, el("b", {}, String(c.unchanged.length)), "unchanged"),
+      c.not_visible ? el("span", {}, el("b", {}, String(c.not_visible)), c.not_visible === 1 ? "project you cannot open" : "projects you cannot open") : null),
+  ];
+  if (c.changes.length) {
+    parts.push(el("ol", { class: "cu-list" }, ...c.changes.map((x) => cuEntry(x, until))));
+  } else {
+    parts.push(el("p", { class: "empty" }, c.unchanged.length
+      ? "Nothing changed in the decisions you can read."
+      : `${c.role} may not open any project, so there is nothing to compare.`));
+  }
+  if (c.unchanged.length) {
+    parts.push(el("details", { class: "unchanged" },
+      el("summary", {}, `Unchanged (${c.unchanged.length})`),
+      el("ul", {}, ...c.unchanged.map((u) => el("li", {}, `${u.project_name}, ${u.attribute}: `, el("b", {}, u.value || STATUS_LABEL[u.status]))))));
+  }
+  $("#catchup").replaceChildren(...parts);
+}
+
+// ---------------------------------------------------------------- handover
 
 async function loadPeople() {
   const list = $("#people");
@@ -461,24 +696,23 @@ async function selectPerson(personId) {
   }
 }
 
-function hoSection(title, items, tagFor) {
+function hoSection(title, items, stateFor) {
   if (!items.length) return null;
   return el("div", { class: "ho-section" }, el("h3", {}, `${title} (${items.length})`),
     ...items.map((i) => el("div", { class: "ho-row" },
       chip(i.record_id),
-      el("div", {}, i.summary, el("div", { class: "proj" }, `${i.project_name} (${i.project_id})${i.timestamp ? " · " + fmt(i.timestamp) : ""}`)),
-      tagFor ? tagFor(i) : null)));
+      el("div", {}, i.summary, el("div", { class: "proj" }, `${i.project_name} (${i.project_id})${i.timestamp ? " · " + when(i.timestamp) : ""}`)),
+      stateFor ? stateFor(i) : null)));
 }
 
 function renderHandover(h) {
   const openQ = h.questions.filter((q) => q.status === "open").length;
-  const box = $("#handover");
   const parts = [
     el("div", { class: "ho-head" },
       el("div", {},
-        el("div", { class: "meta" }, `Handover pack · ${h.team} · ${h.role}`),
+        el("p", { class: "eyebrow" }, `Handover pack · ${h.team} · ${h.role}`),
         el("div", { class: "ho-name" }, `${h.person_name} (${h.person_id})`),
-        el("div", { class: "meta" }, `as of ${fmt(h.as_of)} · viewing as ${h.viewer_role} · only records you may read are included`))),
+        el("p", { class: "ho-sub" }, `as of ${when(h.as_of)} · reading as ${h.viewer_role} · only records you may read are included`))),
     el("div", { class: "ho-stats" },
       el("div", { class: `stat ${h.attention_count ? "attn" : ""}` }, el("b", {}, h.attention_count), "need attention"),
       el("div", { class: "stat" }, el("b", {}, h.decisions.length), "decisions made"),
@@ -486,14 +720,14 @@ function renderHandover(h) {
       el("div", { class: "stat" }, el("b", {}, openQ), "open questions")),
   ];
   if (h.sole_decision_owner_of.length) {
-    parts.push(el("div", { class: "ho-section" },
+    parts.push(el("div", { class: "ho-alert" },
       el("h3", {}, "Knowledge that leaves with them"),
       el("p", {}, `Authored every approved decision on: ${h.sole_decision_owner_of.join(", ")}. Brief a successor on these first.`)));
   }
   parts.push(
-    hoSection("Open tasks to reassign", h.open_tasks, (i) => el("span", { class: "tag warn" }, i.status)),
-    hoSection("Decisions they made", h.decisions, (i) => el("span", { class: `tag ${i.status === "in force" ? "good" : ""}` }, i.status)),
-    hoSection("Questions they asked", h.questions, (i) => el("span", { class: `tag ${i.status === "open" ? "warn" : "good"}` }, i.status)),
+    hoSection("Open tasks to reassign", h.open_tasks, (i) => el("span", { class: "state warn" }, i.status)),
+    hoSection("Decisions they made", h.decisions, (i) => el("span", { class: `state ${i.status === "in force" ? "good" : ""}` }, i.status)),
+    hoSection("Questions they asked", h.questions, (i) => el("span", { class: `state ${i.status === "open" ? "warn" : "good"}` }, i.status)),
     hoSection("Ideas never approved (do not treat as decided)", h.unapproved_ideas, null),
     hoSection("Outdated values they repeated", h.outdated_repeats, null),
     hoSection("Meetings they chaired", h.meetings_chaired, null),
@@ -501,7 +735,7 @@ function renderHandover(h) {
   if (!h.decisions.length && !h.open_tasks.length && !h.questions.length && !h.unapproved_ideas.length) {
     parts.push(el("p", { class: "empty" }, "Nothing from this person is visible to your role."));
   }
-  box.replaceChildren(...parts.filter(Boolean));
+  $("#handover").replaceChildren(...parts.filter(Boolean));
 }
 
 // ---------------------------------------------------------------- start
@@ -511,8 +745,10 @@ document.addEventListener("DOMContentLoaded", async () => {
   $("#asof").addEventListener("change", (e) => setAsOf(e.target.value));
   $("#asof-now").addEventListener("click", () => setAsOf(""));
   $("#ask-form").addEventListener("submit", onAsk);
-  $("#tab-decisions").addEventListener("click", () => setView("decisions"));
-  $("#tab-handover").addEventListener("click", () => setView("handover"));
+  for (const v of ["decisions", "catchup", "handover"]) $(`#tab-${v}`).addEventListener("click", () => setView(v));
+  $("#since").addEventListener("change", (e) => { ui.since = e.target.value; loadCatchUp(); });
+  $("#back").addEventListener("change", (e) => { ui.back = e.target.value; loadCatchUp(); });
+  $("#catchup-form").addEventListener("submit", (e) => e.preventDefault());
   await loadProjects();
   const first = ui.projects.find((p) => p.accessible);
   if (first) await selectProject(first.project_id);

@@ -299,6 +299,24 @@ def project_events(project_id: str, role: Viewer) -> dict[str, Any]:
     }
 
 
+@v1.get("/span", tags=["knowledge"])
+def span(role: Viewer) -> dict[str, str | None]:
+    """First and last timestamp among the records `role` may read (both null if none), so
+    clients can offer sensible default time windows."""
+    corpus, _ = _view(role)
+    times = [
+        r.timestamp
+        for r in corpus.visible(role, list(corpus.records.values()))
+        if r.timestamp is not None
+    ]
+    if not times:
+        return {"first": None, "last": None}
+    return {
+        "first": min(times).isoformat(timespec="minutes"),
+        "last": max(times).isoformat(timespec="minutes"),
+    }
+
+
 @v1.get("/people", tags=["handover"])
 def people(role: Viewer) -> list[dict[str, Any]]:
     """People in the organization (names and teams are not restricted)."""
