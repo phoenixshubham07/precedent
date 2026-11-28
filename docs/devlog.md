@@ -4,6 +4,16 @@ A dated record of what was done and why. Newest entries first.
 
 ---
 
+## 2026-11-28: Signed role tokens (roadmap 13b)
+
+Closes the limitation recorded with the UI: any caller could claim any role. `PRECEDENT_AUTH=token`
+takes the role only from a signed JWT, using standard PyJWT rather than custom cryptography. The
+algorithm is pinned, `exp`, `sub` and `role` are required, a mismatched role claim gives 403, and a
+weak or missing signing key fails closed (503). Demo mode stays the default for the UI. Eight tests
+cover valid, mismatched, missing, expired, forged, tampered and `alg=none` tokens.
+
+---
+
 ## 2026-11-28: Red-team leak suite (roadmap 14); parser latency
 
 **Red-team suite.** Secrets are derived from the data (134 restricted IDs, 6 restricted-only

@@ -225,10 +225,11 @@ That work is preserved at git tag `ps04-final`.
 
 ## Limitations
 
-- **Roles are chosen by the caller.** The role picker and the `role` parameter stand in for
-  authentication. In production the role must come from the user's identity (for example a
-  signed token from the company's identity provider), never from the request. Signed role tokens
-  are on the roadmap.
+- **The demo lets the caller choose a role.** That is the default `PRECEDENT_AUTH=demo`, used by
+  the UI to show what each role sees. With `PRECEDENT_AUTH=token` the API takes the role only from
+  a signed JWT (`precedent token issue --role Staff --subject alice@example.com`), and rejects
+  requests whose claimed role differs. In production the token would come from the company's
+  identity provider.
 - The dataset is synthetic with deterministic patterns. Rule-based classification is exact on it;
   real organizational text would lean more on the learned classifier and retrieval layers, which
   are being added and evaluated separately.
