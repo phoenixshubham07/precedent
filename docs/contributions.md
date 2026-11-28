@@ -17,43 +17,41 @@ Commit history is the detailed record of who did what.
 |---|---|---|
 | FastAPI | MIT | HTTP API |
 | Uvicorn | BSD-3-Clause | ASGI server |
-| Pydantic | MIT | Request and response models |
+| Pydantic | MIT | Request models |
 | openpyxl | MIT | Reading the dataset workbook |
-| NetworkX | BSD-3-Clause | Graph data structures |
-| NumPy | BSD-3-Clause | Monte Carlo simulation |
 | pytest, pytest-cov | MIT | Tests and coverage |
 | httpx | BSD-3-Clause | API test client |
 | Ruff | MIT | Lint and format |
 | pre-commit | MIT | Local commit hooks |
 
-## Tools, services and models
+## Models (planned; all open weights, run locally)
+
+| Model | License | Used for |
+|---|---|---|
+| Qwen3-8B, Qwen3-4B | Apache 2.0 | Answer rewriting |
+| Qwen3-Embedding-0.6B | Apache 2.0 | Dense retrieval |
+| BAAI bge-reranker-v2-m3 | Apache 2.0 | Reranking |
+| MoritzLaurer deberta-v3-large-zeroshot-v2.0 | MIT | Zero-shot act classification |
+| Vectara HHEM-2.1-open | Apache 2.0 | Sentence-level answer verification |
+
+## Tools and services
 
 | Item | Used for |
 |---|---|
-| Docker, Docker Compose | Packaging, local stack, Docker twin |
-| GitHub Actions | CI/CD |
-| GitHub Container Registry | Published images |
-| Docker build actions (setup-buildx, build-push, metadata, login, setup-qemu) | Image builds in CI/CD |
-| actions/attest-build-provenance | Signed build provenance |
-| Planned: Jaeger, OpenTelemetry SDK | Tracing in the Docker twin |
-| Planned: Pumba, Toxiproxy | Fault injection in the Docker twin |
-| Planned: Docker Model Runner and a local open-weight model | Explanation text |
-| Planned: Cytoscape.js | Graph visualisation in the UI |
-| Planned: scikit-learn | Link-prediction model and evaluation |
-| Planned: oasdiff | OpenAPI breaking-change detection for the PR check |
-| Planned: Model Context Protocol Python SDK | MCP server for AI agents |
-| Planned: Testcontainers for Python | Docker twin integration tests |
-| Planned: Helm, kind | Kubernetes packaging and CI smoke test |
-| Planned: Docker Scout or Trivy | Image vulnerability scanning |
-| Planned: MkDocs Material | Documentation site |
+| Docker, Docker Compose, NVIDIA container runtime | Packaging and local GPU stack |
+| PostgreSQL 17, pgvector (planned) | Records, ledger, vectors, row-level security |
+| Ollama or Docker Model Runner (planned) | Local model serving |
+| GitHub Actions, GitHub Container Registry | CI/CD and published images |
 
 ## AI assistance
 
-Claude Code (Anthropic) was used for dataset analysis, the rule-engine prototype, project
-scaffolding, CI/CD configuration and documentation drafts. The team reviews all generated code
-and is responsible for it.
+Claude Code (Anthropic) was used for dataset analysis, architecture, implementation, tests,
+CI/CD configuration and documentation. The developer reviews all generated work and is
+responsible for it.
 
 ## Reused code
 
-None yet. Any code copied or adapted from another project will be listed here with its source and
-license.
+- Design pattern (rules + embeddings + NLI + T5-family models) from the developer's own earlier
+  project, Ingredio (github.com/phoenixshubham07/Ingredio_ai). No code copied.
+- PS-04 phase code by the same team, archived at tag `ps04-final`. Infrastructure files (CI/CD,
+  Dockerfile) carried over.

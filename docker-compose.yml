@@ -1,15 +1,15 @@
-# Local stack. Services are added here as each layer lands (docs/roadmap.md):
-#   api      - analysis engine + HTTP API (available now)
-#   jaeger   - trace store for the Docker twin (planned, profile "twin")
-#   twin-*   - generated stub services (planned, generated per change)
+# Local stack. Services are added as each layer lands (docs/roadmap.md):
+#   api       - ledger, question answering and HTTP API (available now)
+#   postgres  - PostgreSQL 17 + pgvector with row-level security (next)
+#   models    - local LLM, embedding, reranker and verifier models on the GPU (planned)
 services:
   api:
     build: .
-    image: aftershock:local
+    image: precedent:local
     ports:
       - "8000:8000"
     environment:
-      AFTERSHOCK_DATASET: /app/data/raw/PS04_Before_It_Breaks.xlsx
+      PRECEDENT_DATASET: /app/data/raw/PS01_Missing_Context.xlsx
     read_only: true
     tmpfs:
       - /tmp

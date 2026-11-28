@@ -1,12 +1,12 @@
 # Architecture decision records
 
-One file per decision that is costly to reverse. Copy the format of an existing record:
-context, decision, reasons or alternatives, consequences. Number records sequentially and never
-edit an accepted decision; supersede it with a new record instead.
+One file per decision that is costly to reverse: context, decision, reasons, consequences.
+Records are numbered sequentially and never edited after acceptance; a later record supersedes
+an earlier one instead.
 
 | ADR | Decision |
 |---|---|
-| [0001](0001-choose-ps04.md) | Compete in PS-04 "Before It Breaks" |
-| [0002](0002-deterministic-core.md) | The rule engine is the single source of truth for risk labels |
-| [0003](0003-local-llm-for-explanations-only.md) | A local LLM writes explanations only |
-| [0004](0004-product-scope.md) | Product scope, and what we deliberately do not build |
+| 0001–0004 | PS-04 decisions. Superseded by 0005; preserved at git tag `ps04-final` |
+| [0005](0005-switch-to-ps01.md) | Switch from PS-04 to PS-01 |
+| [0006](0006-ledger-is-the-source-of-truth.md) | The ledger decides; models assist and are verified |
+| [0007](0007-data-and-model-stack.md) | PostgreSQL + pgvector + row-level security; local models on the GPU |

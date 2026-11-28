@@ -1,106 +1,67 @@
 # Roadmap
 
-Scope and exclusions are set in [ADR 0004](decisions/0004-product-scope.md). Work is in three
-tiers. **If time runs short, cut from the bottom of Tier 3 upwards.** Everything finished still
-works, because each feature sits beside the rule engine instead of inside it.
+Solo developer with AI assistance, so the work runs as one ordered sequence. Every step ships
+working and tested. **Cut lines** mark what remains complete if time runs out there.
 
-Hour estimates assume one person per lane and are only for planning.
+## Positioning
 
-## Tier 0: Foundation (done)
+Most PS-01 entries will be a retrieval-augmented chatbot. On this dataset that design fails the
+jury's own benchmark: the newest and most similar records are unapproved notes and stale echoes,
+and any leak of restricted content scores zero. Precedent wins on correctness by construction
+and shows it, then adds depth that a chatbot does not have.
 
-- [x] Track chosen, data analysed ([ADR 0001](decisions/0001-choose-ps04.md), [data.md](data.md))
-- [x] Package layout, dataset validation, API skeleton, CLI
-- [x] Hardened Dockerfile, Compose
-- [x] CI (lint, tests, container smoke test) and CD (multi-arch GHCR image, SBOM, provenance, releases)
-- [x] Documentation set and ADRs
+| Typical entry | Precedent |
+|---|---|
+| Retrieves similar text, lets an LLM decide | Ledger decides from authority, time and supersession; models assist |
+| Filters access in the prompt, if at all | Row-level security in the database, before retrieval |
+| Answers from the latest data | Answers as of any point in time; time-travel timeline |
+| Confident even when wrong | Reports "no decision yet" and conflicts; calibrated confidence |
+| Trusts the LLM's wording | Every generated sentence verified against cited sources |
+| Claims accuracy | Independent 900-case suite, plus a measured naive-RAG baseline for comparison |
 
-## Tier 1: Core product
+## Steps
 
-| # | Item | Est. | Done when |
-|---|---|---|---|
-| 1.1 ✅ | Typed graph model; rule engine R1–R5 with justifying paths; rule assumptions as switchable constants | 3 h | Golden tests pass, including cycles and the Schema cases |
-| 1.2 ✅ | `aftershock benchmark`: batch run, CSV/JSON output, F1 scoring against a key | 1.5 h | Runs all 36 practice changes in under 1 s |
-| 1.3 | Versioned REST API `/api/v1`: analyse a change, list components and changes, get paths | 1.5 h | OpenAPI docs complete; invalid input returns 4xx with a message |
-| 1.4 | What-if mitigations: re-run with an edge softened (timeout, fallback, circuit breaker) or removed; rank by reduction in exposure weighted by criticality tier | 2 h | Top three mitigations shown for any change |
-| 1.5 | Rollout ordering for incompatible changes: expand/contract plan with consumers migrated in dependency order | 1 h | Ordered plan shown for any incompatible change |
-| 1.6 | Web UI: Cytoscape.js risk map, change picker, path highlight, component panel, mitigation list; colour-blind-safe colours with text labels | 5 h | The full demo flow works in the browser |
-
-## Tier 2: Differentiators
-
-| # | Item | Est. | Done when |
-|---|---|---|---|
-| 2.1 | Probabilistic layer: Beta priors per evidence class; Monte Carlo independent cascade; P(affected) with credible interval; expected impact = P × criticality | 3 h | Seeded runs reproducible; intervals shown in the UI |
-| 2.2 | Test planning: value of information per uncertain edge; greedy choice of a k-test budget | 2 h | Beats random edge choice on uncertainty reduction (reported) |
-| 2.3 | Pattern-based link prediction: features = same domain, type-pair frequency across domains, common neighbours, Adamic–Adar; logistic regression | 3 h | Masked-edge cross-validation ROC-AUC and precision@k reported against type-pair-frequency and random baselines; suspected edges shown separately, never in benchmark output |
-| 2.4 | Docker twin: one stub image; Compose generator for the affected subgraph; fault injection (stop, contract break, latency); OpenTelemetry to Jaeger; predicted vs observed; Beta update from observations | 6 h | One change replayed live; confusion matrix shown |
-| 2.5 | MCP server exposing `analyze_change`, `explain_component`, `suggest_tests`, listed for Docker MCP Toolkit | 1.5 h | An AI agent calls it and gets a blast radius before editing a service |
-| 2.6 | PR check: GitHub Action diffs OpenAPI specs with oasdiff, maps breaking changes to a change type, posts the blast radius as a PR comment | 2 h | Demo PR shows the comment |
-| 2.7 | Explainer via Docker Model Runner with template fallback | 1.5 h | Works with the model stopped |
-
-## Tier 3: Cloud-native and operational polish
-
-| # | Item | Est. | Done when |
-|---|---|---|---|
-| 3.1 | Evidence fusion: ingest Compose files (`depends_on`, service hostnames in env), Kubernetes manifests (Service DNS names in env), traces; merge into evidence classes | 3 h | A sample stack's graph builds with evidence labels |
-| 3.2 | Reachability pruning: NetworkPolicies (or security-group style allow-lists) mark impossible edges; suspected edges that contradict them are dropped | 1.5 h | Shown on the sample stack |
-| 3.3 | Helm chart; CI job installs it on a kind cluster and smoke-tests it | 1.5 h | CI green |
-| 3.4 | Operability: `/metrics` (Prometheus), structured JSON logs with request IDs, OpenTelemetry on Aftershock itself | 1 h | Metrics scraped in the Compose stack |
-| 3.5 | Audit trail: SQLite store of analyses and twin runs; Markdown change-risk report export | 1.5 h | Report attachable to a change ticket |
-| 3.6 | Supply chain: image vulnerability scan gate in CI (Docker Scout or Trivy) | 0.5 h | CI fails on critical CVEs |
-| 3.7 | Docs site (MkDocs Material) published to GitHub Pages by CD; changelog from Conventional Commits | 1 h | Site live |
-| 3.8 | Scale test: synthetic 10,000-component graph, latency recorded | 0.5 h | Number in evaluation.md |
-
-## Build order (solo developer, decided 2026-11-28)
-
-One developer, with AI assistance, so the work runs as a single sequence. Each step is
-demo-able when it lands. The cut lines show what remains if time runs out there.
-
-| Step | Items | Why here |
+| # | Item | Status |
 |---|---|---|
-| 1 | 1.1 rule engine, 1.2 benchmark | Secures benchmark and correctness marks |
-| 2 | 1.3 API, 1.4 what-if, 1.5 rollout order | Core functionality for Checkpoint 2 |
-| 3 | 1.6 web UI (static page + Cytoscape.js served by the API, no frontend build) | End-to-end demo |
-| **Cut line A** | | **Complete Tier 1 product** |
-| 4 | 2.1 probabilities, 2.2 test planning | ML depth on uncertainty |
-| 5 | 2.5 MCP server | Highest innovation per hour for the Docker panel |
-| 6 | 2.4 Docker twin, reduced: stop and contract-break faults, health polling; Jaeger if time allows | Headline verification demo |
-| 7 | 2.3 link prediction | ML depth on incomplete evidence |
-| **Cut line B** | | **Full innovation story** |
-| 8 | 3.6 CVE gate, 3.4 metrics | Under an hour together |
-| 9 | 2.7 explainer, 2.6 PR check | Stretch |
-| — | 3.1–3.3, 3.5, 3.7, 3.8 | Stretch; listed as the production path if not built |
-
-**Hardware constraint:** WSL is capped at 6 GB RAM to leave room for Windows. The twin must stay
-at about 10 small containers, and any local model must be small (sub-1B parameters).
-
-## Submission checklist
-
-- [ ] README, architecture and evaluation updated with measured numbers
-- [ ] Contributions and third-party disclosure complete
-- [ ] Tagged release `v1.0.0` (publishes the image and a GitHub Release)
-- [ ] Demo rehearsed twice end to end, including the unseen-input step
+| 1 | Loader, records, access policy from the workbook | ✅ |
+| 2 | Act classifier and slot extraction (rules) | ✅ 100/100 documents agree with status |
+| 3 | Decision ledger: time, authority, supersession, conflicts, evidence, confidence | ✅ 900/900 suite |
+| 4 | Question parsing, cited answers, benchmark harness, CLI, REST API | ✅ |
+| 5 | PostgreSQL 17 + pgvector: schema, ingestion, row-level security per role; API runs each request under the viewer's role | next |
+| 6 | Web UI: ask box with role and as-of; **time-travel timeline** per project; evidence panel; rumour and stale flags | |
+| **A** | **Cut line A: complete, correct, demo-able product** | |
+| 7 | Hybrid retrieval: Qwen3-Embedding + full-text, reciprocal rank fusion, bge-reranker; for open-ended questions, inside the access boundary | |
+| 8 | Learned act classifier: DeBERTa-v3-large zero-shot; accuracy against status labels; agreement report with the rules | |
+| 9 | Verified rewriting: Qwen3-8B rewrite plus HHEM-2.1 per-sentence check, with fallback | |
+| 10 | Naive-RAG baseline and comparison table | |
+| **B** | **Cut line B: full ML story with measurements** | |
+| 11 | Handover pack for a departing employee | |
+| 12 | MCP server (`ask`, `timeline`, `handover`) with the caller's role enforced | |
+| 13 | Red-team leak suite in CI | |
+| 14 | Compose stack with GPU profile for models; confidence calibration | |
+| 15 | Submission: docs updated with measured numbers, release `v1.0.0`, demo rehearsed twice | |
 
 ## Mapping to judging
 
 | Stage | Marks | What covers it |
 |---|---|---|
-| Checkpoint 1 | 10 | Documentation, system diagram, rule interpretation, open questions, ADRs |
-| Checkpoint 2 | 20 | Tier 1 items 1.1–1.3 working with tests and CI green; UI started |
-| Functional completeness | 15 | Tier 1 end to end |
-| Engineering quality | 15 | Tests, CI/CD, versioned API, hardened container, ADRs, Helm chart |
-| Innovation | 10 | Tier 2: calibrated uncertainty, test planning, link prediction, twin verification, MCP guardrail for AI agents, PR check |
-| Live benchmark | 10 | 1.1 and 1.2 |
-| Industry applicability | 5 | PR check, evidence fusion from real artefacts, change-risk report |
-| Reliability and security | 5 | Input validation, fallbacks, non-root read-only container, CVE gate, local-only data |
-| User experience | 5 | 1.6 |
-| Technical defence | 5 | rules.md, evaluation.md, ADR 0004's "not built" table, dev log |
+| Checkpoint 1 | 10 | This documentation set, system diagram, interpretation and open questions, ADRs |
+| Checkpoint 2 | 20 | Steps 1–5 working, 50+ tests, CI green |
+| Functional completeness | 15 | Steps 1–6 end to end |
+| Engineering quality | 15 | Tests, independent suite, CI/CD, versioned API, hardened container, ADRs |
+| Innovation | 10 | Epistemic act classification, time-travel ledger, database-level access control, verified generation, handover pack, MCP |
+| Live benchmark | 10 | `precedent benchmark --queries` on the jury sheet |
+| Industry applicability | 5 | Handover pack; MCP for AI agents; access model matching real RBAC |
+| Reliability and security | 5 | Row-level security, leak suite, refusals that disclose nothing, fallbacks |
+| User experience | 5 | Time-travel timeline and evidence panel |
+| Technical defence | 5 | Baseline comparison, ablations, limitations stated |
 
 ## Demo plan (8 minutes)
 
 | Time | Segment |
 |---|---|
-| 1 min | Problem: a small change breaking services nobody knew depended on it |
-| 1 min | Architecture diagram: layers, evidence sources, surfaces |
-| 3 min | Live: CH013 on the risk map → probabilities and test plan → best mitigation shrinks the blast radius → twin replay, predicted vs observed → an AI agent asking via MCP before it edits code |
-| 1 min | Unseen test: the jury's inputs through `aftershock benchmark` |
+| 1 min | Problem: the newest, most similar record is the wrong one |
+| 1 min | Architecture: access first, classify, replay, verify |
+| 3 min | Live: drag the timeline on Atlas checkout and watch the answer change; Staff vs Manager vs External on a restricted project; naive RAG answering the same question wrongly |
+| 1 min | Unseen test: the jury sheet through `precedent benchmark` |
 | 2 min | Questions |

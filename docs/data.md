@@ -1,74 +1,59 @@
 # Data notes
 
-All records are synthetic and supplied by the organizers in
-`data/raw/PS04_Before_It_Breaks.xlsx`. The organizer-only validation workbook is never stored in
-this repository (`.gitignore` blocks `JURY_ONLY*`).
+All records are synthetic, supplied in `data/raw/PS01_Missing_Context.xlsx`. The organizer-only
+validation workbook is never stored here (`.gitignore` blocks `JURY_ONLY*`).
 
 ## Sheets
 
 | Sheet | Rows | Contents |
 |---|---|---|
-| Components | 60 | `component_id`, name, domain, type, criticality tier, version, owning team |
-| Dependencies | 107 | `consumer_id` relies on `provider_id`; `contract_type`, `strength`, `evidence` |
-| Telemetry | 600 | Call observations per consumer/provider pair: count, status, latency |
-| Changes | 36 | Practice changes: component, change type, urgency |
-| Rules | 6 | Simulation rules R1–R6 (see [rules.md](rules.md)) |
+| People | 30 | 5 teams (Product, Engineering, Support, Security, Operations); 1 manager and 5 contributors each |
+| Projects | 20 | `P001`–`P020` |
+| Documents | 100 | 5 per project; status, visibility, `supersedes_doc`, body |
+| Messages | 500 | chat 181, email 162, ticket comment 157 |
+| Tasks | 50 | Open 20, In progress 16, Done 14; each linked to an approved document |
+| Meetings | 20 | One review meeting per project |
+| Practice_Queries | 14 | Project, viewer role, question, as-of time |
+| Access_Rules | 3 | External: none; Staff: Internal; Manager: Internal + Restricted |
 
-Six domains (Identity, Commerce, Fulfillment, Billing, Analytics, Platform) with 10 components
-each. Ten component types (Gateway, API, Worker, Database, Cache, Queue, Adapter, Scheduler,
-Reporting, Policy), six of each.
+## The decision lifecycle (every project)
 
-## Dependency mix
+Each project has one decision attribute (10 distinct attributes across 20 projects: release
+window, retention period, review requirement, retry limit, support coverage, pilot size, approval
+owner, export format, rollout region, fallback policy). Each follows the same lifecycle:
 
-| strength / evidence | Confirmed | Observed | Inferred |
+| Day | Record | Status | What it says |
 |---|---|---|---|
-| Hard | 21 | 29 | 17 |
-| Soft | 11 | 13 | 4 |
-| Unknown | 2 | 7 | 3 |
+| 0 | Draft proposal | Draft | "Initial proposal: X = A. Subject to review." |
+| +1 | Decision record v1 | Approved | "X approved as A for the initial pilot." |
+| +2 | Handover guide | Reference | "Historical setup used A; check latest approved record" |
+| +4 | Decision record v2 | Approved, supersedes v1 | "Final revision: X is B, replacing A; reason: R." |
+| +4, 2 h later | Review meeting | – | "R. The manager confirmed B for X; alternative C remains unapproved." |
+| +6 | Working note | Unapproved | "An alternative of C was discussed but not approved." |
 
-Contract types: API 43, Event 24, Auth 22, Data 18.
+Messages around each project add: questions ("Can we confirm X before the handoff?"), rumours
+("We should consider C, but it is not signed off"), stale echoes ("Pilot notes mention A"),
+evidence pointers ("Please attach evidence from D…") and unrelated noise.
 
-Under rule R4, 50 edges are High, 24 are Degraded and 33 are Uncertain. About a third of the
-graph is uncertain, which is why the probabilistic layer and test ranking matter.
+## Why naive retrieval fails here
 
-## Findings from analysis (2026-11-28)
+- The **most recent** document is always the unapproved working note.
+- The **most similar** text to "what is the approved X" includes stale echoes of the old value.
+- Rumours and stale echoes **outnumber** the decision records: in a typical project, 3 messages
+  repeat the rejected alternative and 3 repeat the superseded value, against 1 current decision.
+- Four projects are entirely Restricted; any leak of their content scores zero for that query.
 
-- **The graph has cycles.** Depth-first search finds 2 back edges, so traversal must be
-  cycle-safe. No self-loops and no duplicate edges.
-- **Telemetry does not reveal hidden dependencies.** All 105 distinct consumer/provider pairs in
-  Telemetry already appear in Dependencies; 2 dependencies have no telemetry at all. No pair
-  appears in reverse.
-- **Telemetry status is close to uniform.** Timeout 206, OK 199, Retry 195 across all
-  observations, with no visible difference between evidence classes. Training a link-prediction
-  or failure model on it would fit noise. We use telemetry only as call-volume context, not as
-  a learning signal.
-- **Practice changes cover all change types.** Unavailable, API, Event, Auth and Schema
-  incompatible. Schema has no matching contract type (see rules.md, open question 1).
-- **Blast radii vary widely.** A prototype of the rule engine gives an average of 2.2 affected
-  components per practice change, but CH013 (S006 identity-queue unavailable) reaches 22. The UI
-  must handle both a single affected service and a large fan-out.
+## Classification results (rule layer, 2026-11-28)
 
-## Structural regularity (2026-11-28, second pass)
+| Record kind | Acts found |
+|---|---|
+| Documents (100) | proposal 20, decision 20, revision 20, stale 20, alternative 20; **all 100 agree with their status metadata** |
+| Meetings (20) | confirmation 20 |
+| Messages (500) | other 268, question 80, alternative 60, stale 60, pointer 32 |
 
-The dependency graph follows recurring architecture patterns, which makes missing-edge
-prediction a well-posed learning task:
+## Practice queries
 
-- **83% of edges stay within one domain** (89 of 107).
-- **36 distinct (consumer type, provider type) pairs**, of which 22 recur in three or more
-  domains. Reporting→Policy and Adapter→API appear in all six domains.
-- **Only six types ever act as providers:** Policy (20 edges), Database (19), API (18), Cache (17),
-  Adapter (17), Queue (16). Gateways, Workers, Schedulers and Reporting components are pure
-  consumers.
-
-These patterns are the features for the link-prediction model (see
-[evaluation.md](evaluation.md), "Link prediction").
-
-Telemetry by edge strength, for completeness: Unknown edges show a higher Retry share (26 of 53,
-49%) than Hard (30%) or Soft (33%) edges, but the sample is small and latency means are identical
-(about 410 ms). We report this and do not model it.
-
-## Conventions
-
-- Timestamps are ISO local time (IST). Durations are minutes.
-- Blank cells mean unknown or not applicable.
-- Join on stable IDs: `S###` components, `L###` edges, `OBS###` observations, `CH###` changes.
+All 14 ask for the *current* approved value and the reason it changed, at an as-of time two days
+after the unapproved working note. Q005 and Q010 come from External viewers on restricted
+projects. The jury adds historical as-of times and restricted projects; our metadata-derived
+suite covers both (see [evaluation.md](evaluation.md)).
