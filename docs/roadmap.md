@@ -50,6 +50,20 @@ Hour estimates assume one person per lane and are only for planning.
 | 3.7 | Docs site (MkDocs Material) published to GitHub Pages by CD; changelog from Conventional Commits | 1 h | Site live |
 | 3.8 | Scale test: synthetic 10,000-component graph, latency recorded | 0.5 h | Number in evaluation.md |
 
+## Positioning in a crowded track (2026-11-28)
+
+Most teams chose PS-04. The rules are deterministic, so every competent team will produce the same
+benchmark answers and a similar graph view. Correct traversal is the minimum, not the
+differentiator. We compete on what follows it:
+
+| Typical PS-04 entry | Aftershock |
+|---|---|
+| Lists what breaks | Ranks what to do: mitigations by exposure reduction, a rollout plan, owners to involve |
+| A risk label | A label plus a calibrated probability, and the test that would reduce uncertainty most |
+| Trusts the dependency list | Flags likely-missing dependencies, with a cross-validated model |
+| Claims accuracy against rules | Replays the change on real containers and reports predicted vs observed |
+| A dashboard, often with an LLM chatbot | Lives in engineers' tools: CLI, PR check, MCP guardrail for AI coding agents. No chatbot |
+
 ## Build order (solo developer, decided 2026-11-28)
 
 One developer, with AI assistance, so the work runs as a single sequence. Each step is

@@ -29,6 +29,17 @@ class DependencyGraph:
         self._consumers = {k: sorted(v, key=lambda e: e.edge_id) for k, v in consumers.items()}
         self._providers = {k: sorted(v, key=lambda e: e.edge_id) for k, v in providers.items()}
 
+    def with_edge(self, edge_id: str, replacement: Edge | None) -> DependencyGraph:
+        """A copy with one edge replaced, or removed when `replacement` is None."""
+        if edge_id not in self.edges:
+            raise KeyError(edge_id)
+        edges = [
+            (replacement if eid == edge_id else e)
+            for eid, e in self.edges.items()
+            if not (eid == edge_id and replacement is None)
+        ]
+        return DependencyGraph(self.components.values(), edges)
+
     def __contains__(self, component_id: object) -> bool:
         return component_id in self.components
 
