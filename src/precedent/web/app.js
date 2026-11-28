@@ -121,11 +121,30 @@ function chip(id, cls = "") {
 
 // ---------------------------------------------------------------- controls
 
+// Tabs and radio groups follow the ARIA pattern: one tab stop, arrow keys move and select.
+function arrowKeys(container, selector, pick) {
+  container.addEventListener("keydown", (e) => {
+    const keys = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1, Home: "first", End: "last" };
+    if (!(e.key in keys)) return;
+    const items = [...container.querySelectorAll(selector)];
+    const at = items.indexOf(document.activeElement);
+    if (at < 0) return;
+    e.preventDefault();
+    const step = keys[e.key];
+    const next = step === "first" ? 0 : step === "last" ? items.length - 1 : (at + step + items.length) % items.length;
+    pick(items[next]);
+    // The pick may re-render the group; focus whatever now carries the selection.
+    const now = [...container.querySelectorAll(selector)][next];
+    if (now) now.focus();
+  });
+}
+
 function renderRoles() {
   $("#roles").replaceChildren(
     ...ROLES.map((r) =>
       el("button", {
         type: "button", role: "radio", "aria-checked": String(r === ui.role),
+        tabindex: r === ui.role ? "0" : "-1",  // one tab stop; arrows move within the group
         onclick: () => setRole(r),
       }, r)),
   );
@@ -154,6 +173,7 @@ function setView(view) {
   ui.view = view;
   for (const v of ["decisions", "catchup", "handover"]) {
     $(`#tab-${v}`).setAttribute("aria-selected", String(view === v));
+    $(`#tab-${v}`).tabIndex = view === v ? 0 : -1;
     $(`#nav-${v}`).hidden = view !== v;
     $(`#view-${v}`).hidden = view !== v;
   }
@@ -817,6 +837,8 @@ document.addEventListener("DOMContentLoaded", async () => {
   $("#ask-form").addEventListener("submit", onAsk);
   $("#search-btn").addEventListener("click", () => runSearch());
   for (const v of ["decisions", "catchup", "handover"]) $(`#tab-${v}`).addEventListener("click", () => setView(v));
+  arrowKeys($(".views"), "[role=tab]", (b) => setView(b.id.slice(4)));
+  arrowKeys($("#roles"), "[role=radio]", (b) => setRole(b.textContent));
   $("#since").addEventListener("change", (e) => { ui.since = e.target.value; loadCatchUp(); });
   $("#back").addEventListener("change", (e) => { ui.back = e.target.value; loadCatchUp(); });
   $("#catchup-form").addEventListener("submit", (e) => e.preventDefault());
