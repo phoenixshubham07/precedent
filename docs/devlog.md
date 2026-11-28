@@ -4,6 +4,27 @@ A dated record of what was done and why. Newest entries first.
 
 ---
 
+## 2026-11-28: Red-team leak suite (roadmap 14); parser latency
+
+**Red-team suite.** Secrets are derived from the data (134 restricted IDs, 6 restricted-only
+values), and every surface is attacked as Staff and External: ask, state, events, records,
+listings, handover and all MCP tools. 39 tests, 0 leaks, on both backends, with a positive control.
+CI now ingests into its PostgreSQL service and runs the suite against row-level security.
+
+**Bug found while doing this.** `tests/test_postgres.py` re-ran setup on the same server with a
+test password. PostgreSQL roles are cluster-wide, so it silently changed the password of
+`precedent_app`, the role the running Compose stack uses. `db.setup` now takes the role name, and
+the tests use their own role (`precedent_app_test`).
+
+**Parser latency.** CUDA PyTorch is now in the venv, but GPU inference was no faster than the CPU:
+about 1.85 s. Profiling showed 60 ms for the encoder and about 85 ms per decoder step, the same
+with hand-written decoding. That is per-kernel launch overhead in the Windows GPU driver, not
+compute. The same model in the Linux GPU container takes 661 ms. The gate already keeps plainly
+worded questions off the model; a dedicated runtime such as CTranslate2 is the next step if
+latency matters. `scripts/parser_latency.py` measures it.
+
+---
+
 ## 2026-11-28: Fine-tuned FLAN-T5 parser; RAG shoot-out (roadmap 7, 11)
 
 **RAG shoot-out.** A fair, typical RAG pipeline (BM25 top-5, local Qwen3-4B, structured output)

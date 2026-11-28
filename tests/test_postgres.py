@@ -17,6 +17,9 @@ pytestmark = pytest.mark.skipif(not ADMIN, reason="PRECEDENT_TEST_ADMIN_URL not 
 
 TEST_DB = "precedent_test"
 APP_PASSWORD = "app-test-password"
+# Roles are cluster-wide: the tests use their own role so they never change the password of
+# the role a running stack on the same server uses.
+TEST_APP_ROLE = "precedent_app_test"
 
 
 def _with(url: str, *, user: str | None = None, password: str | None = None, db: str) -> str:
@@ -37,10 +40,10 @@ def urls(real):
         conn.execute(f"DROP DATABASE IF EXISTS {TEST_DB} WITH (FORCE)")
         conn.execute(f"CREATE DATABASE {TEST_DB}")
     admin = _with(ADMIN, db=TEST_DB)
-    db.setup(admin, APP_PASSWORD)
+    db.setup(admin, APP_PASSWORD, TEST_APP_ROLE)
     _, corpus, ledger = real
     db.ingest(admin, corpus, ledger)
-    return admin, _with(ADMIN, user=db.APP_ROLE, password=APP_PASSWORD, db=TEST_DB)
+    return admin, _with(ADMIN, user=TEST_APP_ROLE, password=APP_PASSWORD, db=TEST_DB)
 
 
 @pytest.fixture(scope="module")

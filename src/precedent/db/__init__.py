@@ -38,19 +38,22 @@ def schema_sql() -> str:
     return resources.files("precedent.db").joinpath("schema.sql").read_text(encoding="utf-8")
 
 
-def setup(admin_url: str, app_password: str) -> None:
-    """Create extension, tables, policies and the read-only application role. Idempotent."""
+def setup(admin_url: str, app_password: str, app_role: str = APP_ROLE) -> None:
+    """Create extension, tables, policies and the read-only application role. Idempotent.
+
+    Roles are cluster-wide in PostgreSQL: use a distinct `app_role` per environment
+    (tests use their own) so one environment never changes another's password."""
     with connect(admin_url, autocommit=True) as conn:
         conn.execute(schema_sql())
-        exists = conn.execute("SELECT 1 FROM pg_roles WHERE rolname = %s", [APP_ROLE]).fetchone()
+        exists = conn.execute("SELECT 1 FROM pg_roles WHERE rolname = %s", [app_role]).fetchone()
         verb = "ALTER" if exists else "CREATE"
         conn.execute(
             sql.SQL(
                 "{} ROLE {} LOGIN NOSUPERUSER NOBYPASSRLS NOCREATEDB NOCREATEROLE PASSWORD {}"
-            ).format(sql.SQL(verb), sql.Identifier(APP_ROLE), sql.Literal(app_password))
+            ).format(sql.SQL(verb), sql.Identifier(app_role), sql.Literal(app_password))
         )
         db = conn.execute("SELECT current_database()").fetchone()[0]
-        app = sql.Identifier(APP_ROLE)
+        app = sql.Identifier(app_role)
         conn.execute(sql.SQL("GRANT CONNECT ON DATABASE {} TO {}").format(sql.Identifier(db), app))
         conn.execute(sql.SQL("GRANT USAGE ON SCHEMA public TO {}").format(app))
         conn.execute(sql.SQL("REVOKE ALL ON ALL TABLES IN SCHEMA public FROM {}").format(app))

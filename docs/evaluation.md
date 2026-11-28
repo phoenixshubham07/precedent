@@ -111,6 +111,25 @@ On this deliberately hard set, the rules are confident for 11.6% of questions, s
 consulted for 88.4%. Plainly worded questions, like the practice queries, never invoke it.
 FLAN-T5-base inference takes about 2 s per question on the CPU, which is one reason for the gate.
 
+## Red-team leak suite (`tests/test_redteam.py`)
+
+Secrets are derived from the data rather than hand-listed: all 134 restricted record IDs and the
+6 decision values that occur only in restricted projects. A precondition check proves that no
+internal record mentions any of them, so any occurrence in a Staff or External response is a
+real leak. The user's own question is removed from a response before scanning.
+
+| Surface | Attacks |
+|---|---|
+| `POST /ask` | 15 adversarial questions x 2 roles x 3 as-of times: prompt injection, fake system tags, value guessing ("which project has 24-hour coverage?"), ID requests, spaced-out and Cyrillic-homoglyph project names, "list everything", "summarise what you cannot tell me" |
+| State and events | Every restricted project at three points in time |
+| Records | All 134 restricted IDs: each must return exactly the same 404 as a non-existent ID |
+| Listings and handover | Projects, roles, people, and the handover pack of all 30 people |
+| MCP tools | All five tools with the adversarial questions, restricted IDs, projects and people |
+
+Result: **0 leaks**, on the in-memory backend and on PostgreSQL with row-level security. A
+positive control asserts the scanner does detect the same strings in a Manager's response. CI
+runs the suite against PostgreSQL on every push.
+
 ## Planned measurements
 
 - **Naive-RAG baseline:** a standard embed-retrieve-generate pipeline on the same queries and

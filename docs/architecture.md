@@ -93,7 +93,7 @@ flowchart LR
 | Naive-RAG baseline and comparison | Planned |
 | Handover pack (`handover.py`), API and UI tab | Built |
 | MCP server (`mcp_server.py`), role fixed at startup | Built; tested in-process and over stdio |
-| Red-team leak suite | Planned |
+| Red-team leak suite (`tests/test_redteam.py`) | Built; runs in CI on both backends |
 
 ## Components
 

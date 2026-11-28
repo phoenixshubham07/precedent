@@ -152,6 +152,8 @@ briefs their successor, limited to what the reader may see:
 
 Restricted work is left out without a trace, not even as a count.
 
+**Leak testing.** A red-team suite attacks every surface (API, handover, MCP) as Staff and External with prompt injection, ID enumeration, value guessing and homoglyph names. It checks for all 134 restricted record IDs and every restricted-only value. 0 leaks, on both backends, in CI.
+
 ## For AI agents (MCP)
 
 `precedent mcp` runs a Model Context Protocol server over stdio with five tools: `ask_decision`,
