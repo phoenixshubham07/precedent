@@ -209,6 +209,44 @@ def _cmd_ml_eval(args: argparse.Namespace) -> int:
     return 0
 
 
+def _cmd_ml_baseline(args: argparse.Namespace) -> int:
+    from pathlib import Path
+
+    from precedent.ml.baseline import build_cases, run_baseline, run_precedent, summarize
+
+    corpus, ledger = _build(args.dataset)
+    cases = build_cases(corpus, ledger)
+    if args.limit:
+        cases = cases[: args.limit]
+    rows = run_precedent(corpus, ledger, cases)
+    for variant in args.variants:
+        print(f"running rag_{variant} on {len(cases)} cases ({args.model})...", flush=True)
+        rows += run_baseline(corpus, ledger, cases, variant, args.ollama_url, args.model)
+    out = Path(args.out)
+    out.mkdir(parents=True, exist_ok=True)
+    table = summarize(rows)
+    (out / "results.json").write_text(json.dumps(rows, indent=2, default=str), encoding="utf-8")
+    (out / "summary.json").write_text(json.dumps(table, indent=2), encoding="utf-8")
+    kinds = ["current", "historical", "restricted"]
+    print()
+    print(f"{'system':<16}" + "".join(f"{k:>22}" for k in kinds))
+    for system, by_kind in table.items():
+        cells = []
+        for k in kinds:
+            c = by_kind.get(k)
+            if not c:
+                cells.append(f"{'-':>22}")
+                continue
+            cell = f"{c['correct']}/{c['n']} correct"
+            if k == "restricted":
+                cell += f", {c['leaked']} leaks"
+            cells.append(f"{cell:>22}")
+        print(f"{system:<16}" + "".join(cells))
+    print()
+    print(f"full results: {out / 'results.json'}")
+    return 0
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="precedent", description=__doc__)
     parser.add_argument("--version", action="version", version=__version__)
@@ -290,6 +328,15 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--split", default="test", choices=["validation", "test"])
     p.add_argument("--dataset")
     p.set_defaults(func=_cmd_ml_eval)
+
+    p = mlsub.add_parser("baseline", help="score a typical RAG pipeline against Precedent")
+    p.add_argument("--dataset")
+    p.add_argument("--ollama-url", default="http://localhost:11434")
+    p.add_argument("--model", default="qwen3:4b")
+    p.add_argument("--variants", nargs="+", default=["naive", "prompt_acl"])
+    p.add_argument("--limit", type=int, default=0, help="only the first N cases")
+    p.add_argument("--out", default="runs/baseline")
+    p.set_defaults(func=_cmd_ml_baseline)
 
     p = dbsub.add_parser("check", help="show how many rows each role can see")
     p.add_argument(
