@@ -232,6 +232,7 @@ docs/            architecture, rules, data notes, evaluation, roadmap, dev log, 
 | [Dev log](docs/devlog.md) | Dated record of what was done and why |
 | [Decisions](docs/decisions/) | Architecture decision records |
 | [Contributions](docs/contributions.md) | Roles; third-party libraries, models, tools and AI assistance |
+| [Demo playbook](docs/demo.md) | Pre-demo checklist, 8-minute script, expected questions with answers |
 | [CI/CD](docs/ci-cd.md) | Pipelines, image tags, releases |
 
 ## History
