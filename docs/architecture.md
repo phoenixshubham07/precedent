@@ -207,10 +207,18 @@ frameworks, CDNs or build step, so the demo runs offline.
   request may render, so out-of-order responses while dragging cannot show a stale answer.
   Switching project clears the previous answer immediately.
 
-**Authentication is out of scope for now.** The role picker, and the `role` parameter in the API,
-stand in for identity. In production the role must be derived from a verified identity (for
-example a token from the organization's identity provider). Signed role tokens are roadmap step
-13b.
+### Authentication (`auth.py`)
+
+| Mode (`PRECEDENT_AUTH`) | Where the role comes from | Use |
+|---|---|---|
+| `demo` (default) | The `role` parameter | The UI's role picker: shows what each role would see |
+| `token` | A signed JWT (HS256) in `Authorization: Bearer` | Any deployment where callers are not trusted |
+
+In token mode, the algorithm is pinned (unsigned `alg=none` and algorithm-confusion tokens are
+rejected), `exp`, `sub` and `role` are required, and a `role` parameter that differs from the
+token gives 403. A missing or weak signing key (under 32 bytes) makes the API refuse requests
+rather than accept unverifiable tokens. `precedent token issue` issues tokens; in production an
+identity provider would. The MCP server fixes its role at startup and needs no token.
 
 ### Question parser (fine-tuned FLAN-T5)
 

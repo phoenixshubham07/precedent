@@ -11,13 +11,13 @@ from collections.abc import AsyncIterator, Callable
 from contextlib import asynccontextmanager
 from datetime import datetime
 from importlib import resources
-from typing import Any, TypeVar
+from typing import Annotated, Any, TypeVar
 
-from fastapi import APIRouter, FastAPI, HTTPException
+from fastapi import APIRouter, Depends, FastAPI, Header, HTTPException
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
-from precedent import __version__, service
+from precedent import __version__, auth, service
 from precedent.answer import ask, compose
 from precedent.corpus import Corpus, UnknownRoleError
 from precedent.data import DatasetError
@@ -63,6 +63,7 @@ def ready() -> dict[str, object]:
             "status": "ready",
             **service.backend().health(),
             "question_parser": service.parser_status(),
+            "auth": auth.mode(),
         }
     except Exception as exc:  # any data-source failure means not ready
         raise HTTPException(status_code=503, detail=f"not ready: {exc}") from exc
@@ -74,6 +75,25 @@ def version() -> dict[str, str]:
 
 
 v1 = APIRouter(prefix="/api/v1")
+
+
+def _resolve_role(claimed: str | None, authorization: str | None) -> str:
+    try:
+        return auth.effective_role(claimed, authorization)
+    except auth.AuthError as exc:
+        headers = {"WWW-Authenticate": "Bearer"} if exc.status == 401 else None
+        raise HTTPException(status_code=exc.status, detail=exc.message, headers=headers) from exc
+
+
+def viewer_role(
+    role: str | None = None, authorization: Annotated[str | None, Header()] = None
+) -> str:
+    """The role this request acts as: stated in demo mode, taken from a signed token in
+    token mode (see precedent.auth)."""
+    return _resolve_role(role, authorization)
+
+
+Viewer = Annotated[str, Depends(viewer_role)]
 
 
 def _view(role: str) -> tuple[Corpus, Ledger]:
@@ -99,22 +119,27 @@ class AskRequest(BaseModel):
             "What is the current approved release window for Atlas checkout, and why did it change?"
         ],
     )
-    role: str = Field(..., examples=["Staff"])
+    role: str | None = Field(
+        None, examples=["Staff"], description="Required in demo mode; must match the token"
+    )
     as_of: datetime | None = Field(None, description="Point in time to answer for; default now")
     project_id: str | None = None
 
 
 @v1.post("/ask", tags=["knowledge"])
-def ask_question(req: AskRequest) -> dict[str, Any]:
+def ask_question(
+    req: AskRequest, authorization: Annotated[str | None, Header()] = None
+) -> dict[str, Any]:
     """Answer as of a point in time, as seen by a role, with sources and rationale."""
-    corpus, ledger = _view(req.role)
+    role = _resolve_role(req.role, authorization)
+    corpus, ledger = _view(role)
     return _guard(
         lambda: answer_dict(
             ask(
                 req.question,
                 corpus,
                 ledger,
-                req.role,
+                role,
                 req.as_of,
                 req.project_id,
                 model=service.question_parser(),
@@ -124,7 +149,7 @@ def ask_question(req: AskRequest) -> dict[str, Any]:
 
 
 @v1.get("/roles", tags=["knowledge"])
-def roles(role: str) -> list[dict[str, Any]]:
+def roles(role: Viewer) -> list[dict[str, Any]]:
     """Roles whose read access is equal to or narrower than `role`'s. A viewer may compare
     answers only with roles that see less, never more."""
     corpus, _ = _view(role)
@@ -138,7 +163,7 @@ def roles(role: str) -> list[dict[str, Any]]:
 
 
 @v1.get("/projects", tags=["knowledge"])
-def projects(role: str) -> list[dict[str, Any]]:
+def projects(role: Viewer) -> list[dict[str, Any]]:
     """Project names are not secret; a project's decision topics are shown only to roles
     that may open it."""
     corpus, ledger = _view(role)
@@ -157,7 +182,7 @@ def projects(role: str) -> list[dict[str, Any]]:
 
 
 @v1.get("/projects/{project_id}/state", tags=["knowledge"])
-def project_state(project_id: str, role: str, as_of: datetime | None = None) -> dict[str, Any]:
+def project_state(project_id: str, role: Viewer, as_of: datetime | None = None) -> dict[str, Any]:
     """The full resolved decision state plus the composed answer, for the timeline view."""
     _, ledger = _view(role)
     state = _guard(lambda: ledger.resolve(project_id, as_of or datetime.now(), role))
@@ -165,7 +190,7 @@ def project_state(project_id: str, role: str, as_of: datetime | None = None) -> 
 
 
 @v1.get("/projects/{project_id}/events", tags=["knowledge"])
-def project_events(project_id: str, role: str) -> dict[str, Any]:
+def project_events(project_id: str, role: Viewer) -> dict[str, Any]:
     """Every dated record of a project the role may read, with its classified act: the
     points on the time-travel timeline. A project the role may not open yields no events."""
     corpus, ledger = _view(role)
@@ -198,7 +223,7 @@ def project_events(project_id: str, role: str) -> dict[str, Any]:
 
 
 @v1.get("/people", tags=["handover"])
-def people(role: str) -> list[dict[str, Any]]:
+def people(role: Viewer) -> list[dict[str, Any]]:
     """People in the organization (names and teams are not restricted)."""
     corpus, _ = _view(role)
     return [
@@ -208,7 +233,7 @@ def people(role: str) -> list[dict[str, Any]]:
 
 
 @v1.get("/people/{person_id}/handover", tags=["handover"])
-def handover(person_id: str, role: str, as_of: datetime | None = None) -> dict[str, Any]:
+def handover(person_id: str, role: Viewer, as_of: datetime | None = None) -> dict[str, Any]:
     """Handover pack for a departing employee, limited to what `role` may read."""
     corpus, ledger = _view(role)
     try:
@@ -219,7 +244,7 @@ def handover(person_id: str, role: str, as_of: datetime | None = None) -> dict[s
 
 
 @v1.get("/records/{record_id}", tags=["knowledge"])
-def record(record_id: str, role: str) -> dict[str, Any]:
+def record(record_id: str, role: Viewer) -> dict[str, Any]:
     """One source record, only if the role may read it. A hidden record and a missing one
     return the same 404, so existence is not disclosed."""
     corpus, _ = _view(role)

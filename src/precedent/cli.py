@@ -118,6 +118,21 @@ def _cmd_db_check(args: argparse.Namespace) -> int:
     return 0
 
 
+def _cmd_token(args: argparse.Namespace) -> int:
+    from datetime import timedelta
+
+    from precedent import auth
+
+    corpus, _ = _build(args.dataset)
+    role = corpus.policy.role(args.role)  # only roles the policy knows
+    try:
+        print(auth.issue_token(role, args.subject, timedelta(minutes=args.ttl_minutes)))
+    except auth.AuthError as exc:
+        print(f"error: {exc.message}", file=sys.stderr)
+        return 1
+    return 0
+
+
 def _cmd_mcp(args: argparse.Namespace) -> int:
     from precedent import mcp_server
 
@@ -280,6 +295,13 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--host", default="127.0.0.1")
     p.add_argument("--port", type=int, default=8000)
     p.set_defaults(func=_cmd_serve)
+
+    p = sub.add_parser("token", help="issue a signed role token (needs $PRECEDENT_AUTH_SECRET)")
+    p.add_argument("--role", required=True)
+    p.add_argument("--subject", required=True, help="who the token is for, e.g. an email")
+    p.add_argument("--ttl-minutes", type=int, default=480)
+    p.add_argument("--dataset")
+    p.set_defaults(func=_cmd_token)
 
     p = sub.add_parser(
         "mcp", help="run the MCP server over stdio; role fixed by $PRECEDENT_MCP_ROLE"

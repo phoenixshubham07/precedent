@@ -27,6 +27,7 @@ Commit history is the detailed record of who did what.
 | Playwright (dev only) | Apache 2.0 | Browser end-to-end tests |
 | PyTorch, Transformers, SentencePiece, Accelerate (optional `ml` extra) | BSD / Apache 2.0 | Parser training and inference |
 | MCP Python SDK (`mcp`) | MIT | MCP server for AI agents |
+| PyJWT | MIT | Signed role tokens |
 
 ## Models (open weights, run locally)
 
