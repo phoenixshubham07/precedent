@@ -86,7 +86,7 @@ flowchart LR
 | Benchmark harness, metadata self-check suite (`benchmark.py`) | Built |
 | CLI, REST API v1 | Built |
 | PostgreSQL + pgvector + row-level security (`db/`), backend switch (`backend.py`) | Built; fails closed; matches in-memory on 900/900 |
-| Web UI with time-travel timeline | Next |
+| Web UI with time-travel timeline (`web/`) | Built; browser-tested |
 | Fine-tuned FLAN-T5 question parser | Planned |
 | Hybrid retrieval, NLI classifier, LLM rewrite with HHEM verification | Planned |
 | Naive-RAG baseline and comparison | Planned |
@@ -185,6 +185,29 @@ process, which could set any role.
 | External | 0 | 0 |
 | Staff | 536 | 496 |
 | Manager | 670 | 620 |
+
+### Web UI
+
+Static HTML, CSS and JavaScript shipped inside the package and served by the API at `/`. No
+frameworks, CDNs or build step, so the demo runs offline.
+
+- **Answer card:** status, approved value, decision time, rationale, cited sources, superseded
+  records, unapproved alternatives and outdated values with their records, open items, and
+  confidence with its reasons. Every record ID opens the record, subject to the viewer's access.
+- **Time travel:** each dated record is a marker in one of three lanes (decisions, noise,
+  questions), labelled by act. Dragging the slider or clicking a marker re-resolves the ledger
+  at that moment. Records after the cursor are dimmed.
+- **Role comparison:** the same answer for roles with equal or *narrower* access only
+  (`/api/v1/roles`), so a viewer can check what others would see without ever seeing what a more
+  privileged role sees.
+- **Safety:** all API text is inserted as text nodes, never parsed as HTML. Only the newest
+  request may render, so out-of-order responses while dragging cannot show a stale answer.
+  Switching project clears the previous answer immediately.
+
+**Authentication is out of scope for now.** The role picker, and the `role` parameter in the API,
+stand in for identity. In production the role must be derived from a verified identity (for
+example a token from the organization's identity provider). Signed role tokens are roadmap step
+13b.
 
 ### Planned components
 

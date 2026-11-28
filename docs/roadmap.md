@@ -28,8 +28,8 @@ and shows it, then adds depth that a chatbot does not have.
 | 3 | Decision ledger: time, authority, supersession, conflicts, evidence, confidence | ✅ 900/900 suite |
 | 4 | Question parsing, cited answers, benchmark harness, CLI, REST API | ✅ |
 | 5 | PostgreSQL 17 + pgvector: schema, ingestion, row-level security per role; API runs each request under the viewer's role | ✅ fails closed; Postgres = in-memory on 900/900 |
-| 6 | Web UI: ask box with role and as-of; **time-travel timeline** per project; evidence panel; rumour and stale flags | next |
-| **A** | **Cut line A: complete, correct, demo-able product** | |
+| 6 | Web UI: ask box with role and as-of; **time-travel timeline** per project; evidence panel; rumour and stale flags | ✅ offline, no dependencies; 5 browser tests in CI |
+| **A** | **Cut line A: complete, correct, demo-able product** | ✅ reached |
 | 7 | **Fine-tuned FLAN-T5 question parser**: any phrasing → structured ledger query (project, attribute, as-of, intent). Trained on generated paraphrases; evaluated on held-out phrasing families against the rule parser. Guards the jury's unseen queries | |
 | 8 | Hybrid retrieval: Qwen3-Embedding + full-text, reciprocal rank fusion, bge-reranker; for open-ended questions, inside the access boundary | |
 | 9 | Learned act classifier: DeBERTa-v3-large zero-shot; accuracy against status labels; agreement report with the rules | |
@@ -38,6 +38,7 @@ and shows it, then adds depth that a chatbot does not have.
 | **B** | **Cut line B: full ML story with measurements** | |
 | 12 | Handover pack for a departing employee | |
 | 13 | MCP server (`ask`, `timeline`, `handover`) with the caller's role enforced | |
+| 13b | Signed role tokens: the API derives the role from a verified token, not a request parameter (demo mode keeps the picker) | |
 | 14 | Red-team leak suite in CI | |
 | 15 | Compose stack with GPU profile for models; confidence calibration | |
 | 16 | Submission: docs updated with measured numbers, release `v1.0.0`, demo rehearsed twice | |

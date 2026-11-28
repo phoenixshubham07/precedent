@@ -24,6 +24,7 @@ Commit history is the detailed record of who did what.
 | Ruff | MIT | Lint and format |
 | pre-commit | MIT | Local commit hooks |
 | psycopg 3, psycopg-pool | LGPL-3.0 | PostgreSQL driver and connection pool |
+| Playwright (dev only) | Apache 2.0 | Browser end-to-end tests |
 
 ## Models (planned; all open weights, run locally)
 

@@ -50,6 +50,11 @@ Staff refusal on restricted projects, and Manager access.
 | PostgreSQL backend vs in-memory | Identical on all 900 suite cases, for every role |
 | Row-level security | No role set: 0 rows. External 0, Staff 536, Manager 670 records. App role cannot write. Role setting does not outlive its transaction |
 
+| UI end-to-end (headless Chromium) | 5 scenarios: current answer; time travel by clicking records; restricted project as Staff vs Manager; typo question and record dialog; a fast 40-step slider sweep must end on the correct answer |
+
+Browser tests (`tests/test_e2e_ui.py`) run when Playwright is installed (`pip install -e ".[e2e]"`),
+and in CI in their own job.
+
 Database tests (`tests/test_postgres.py`) run whenever `PRECEDENT_TEST_ADMIN_URL` is set: locally
 against the Compose database, and in CI against a pgvector service container.
 

@@ -1,0 +1,130 @@
+"""End-to-end UI tests in a real headless browser.
+
+Skipped unless Playwright and its Chromium are installed:
+    pip install -e ".[e2e]" && python -m playwright install chromium
+"""
+
+from __future__ import annotations
+
+import socket
+import threading
+import time
+
+import pytest
+
+playwright = pytest.importorskip("playwright.sync_api")
+
+
+@pytest.fixture(scope="module")
+def base_url(monkeypatch_module):
+    import uvicorn
+
+    from precedent import service
+
+    monkeypatch_module.delenv("PRECEDENT_DATABASE_URL", raising=False)
+    service.backend.cache_clear()
+    with socket.socket() as s:
+        s.bind(("127.0.0.1", 0))
+        port = s.getsockname()[1]
+    server = uvicorn.Server(uvicorn.Config("precedent.api:app", port=port, log_level="warning"))
+    thread = threading.Thread(target=server.run, daemon=True)
+    thread.start()
+    deadline = time.time() + 20
+    while not server.started:
+        if time.time() > deadline:
+            raise RuntimeError("server did not start")
+        time.sleep(0.05)
+    yield f"http://127.0.0.1:{port}"
+    server.should_exit = True
+    thread.join(timeout=5)
+
+
+@pytest.fixture(scope="module")
+def monkeypatch_module():
+    mp = pytest.MonkeyPatch()
+    yield mp
+    mp.undo()
+
+
+@pytest.fixture
+def page(base_url):
+    try:
+        with playwright.sync_playwright() as p:
+            browser = p.chromium.launch()
+            pg = browser.new_page(viewport={"width": 1400, "height": 1000})
+            errors: list[str] = []
+            pg.on("pageerror", lambda e: errors.append(str(e)))
+            pg.goto(base_url)
+            yield pg
+            browser.close()
+            assert errors == []
+    except playwright.Error as exc:  # browser binary not installed
+        if "Executable doesn't exist" in str(exc):
+            pytest.skip("Playwright Chromium not installed")
+        raise
+
+
+def value_is(page, text: str) -> None:
+    page.wait_for_function(
+        "t => document.querySelector('#answer .value')?.textContent === t", arg=text
+    )
+
+
+def test_default_view_shows_current_decision(page):
+    value_is(page, "Tuesday 10:00")
+    answer = page.text_content("#answer")
+    assert "null" not in answer and "undefined" not in answer
+    assert "customer acceptance criteria changed" in answer
+
+
+def test_time_travel_by_clicking_records(page):
+    value_is(page, "Tuesday 10:00")
+    page.click('.marker[aria-label^="D002"]')
+    value_is(page, "Friday 18:00")
+    page.click('.marker[aria-label^="D001"]')
+    page.wait_for_function(
+        "document.querySelector('#answer .badge')?.textContent === 'No decision yet'"
+    )
+    assert "null" not in page.text_content("#answer")
+
+
+def test_restricted_project_by_role(page):
+    value_is(page, "Tuesday 10:00")
+    page.click('.project-list button:has-text("Ember mobile")')
+    page.wait_for_function(
+        "document.querySelector('#answer .badge.access_denied') && "
+        "document.querySelector('#answer .meta')?.textContent.includes('Ember mobile')"
+    )
+    assert "24-hour" not in page.text_content("body")
+    page.click('#roles button:has-text("Manager")')
+    value_is(page, "24-hour coverage")
+
+
+def test_free_text_question_with_typo_and_record_dialog(page):
+    value_is(page, "Tuesday 10:00")
+    page.fill("#question", "whats the retention period for becon analytics and why")
+    page.click("#ask-form button")
+    value_is(page, "90 days")
+    page.click("#answer .chip.primary >> nth=0")
+    page.wait_for_selector("dialog[open] .record-text")
+    assert "retention period" in page.text_content("dialog[open] .record-text")
+
+
+def test_fast_slider_drag_never_leaves_a_stale_answer(page):
+    value_is(page, "Tuesday 10:00")
+    # Sweep from the end to the start in many quick steps; responses may arrive out of
+    # order, but the final render must match the final slider position (before approval).
+    page.evaluate(
+        """() => {
+            const s = document.querySelector('.slider-row input');
+            for (let v = Number(s.max); v >= 0; v -= Math.ceil(Number(s.max) / 40)) {
+                s.value = String(v); s.dispatchEvent(new Event('input'));
+            }
+            s.value = '0'; s.dispatchEvent(new Event('input'));
+        }"""
+    )
+    page.wait_for_function(
+        "document.querySelector('#answer .badge')?.textContent === 'No records yet'"
+    )
+    page.wait_for_timeout(600)  # let any straggling responses arrive
+    assert page.text_content("#answer .badge") == "No records yet"

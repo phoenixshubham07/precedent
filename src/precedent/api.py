@@ -8,13 +8,15 @@ from __future__ import annotations
 
 from collections.abc import Callable
 from datetime import datetime
+from importlib import resources
 from typing import Any, TypeVar
 
 from fastapi import APIRouter, FastAPI, HTTPException
+from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
 from precedent import __version__, service
-from precedent.answer import ask
+from precedent.answer import ask, compose
 from precedent.corpus import Corpus, UnknownRoleError
 from precedent.data import DatasetError
 from precedent.ledger import Ledger
@@ -92,6 +94,20 @@ def ask_question(req: AskRequest) -> dict[str, Any]:
     )
 
 
+@v1.get("/roles", tags=["knowledge"])
+def roles(role: str) -> list[dict[str, Any]]:
+    """Roles whose read access is equal to or narrower than `role`'s. A viewer may compare
+    answers only with roles that see less, never more."""
+    corpus, _ = _view(role)
+    policy = corpus.policy
+    mine = policy.allowed[policy.role(role)]
+    return [
+        {"role": r, "can_read": sorted(levels)}
+        for r, levels in sorted(policy.allowed.items(), key=lambda kv: (len(kv[1]), kv[0]))
+        if levels <= mine
+    ]
+
+
 @v1.get("/projects", tags=["knowledge"])
 def projects(role: str) -> list[dict[str, Any]]:
     """Project names are not secret; a project's decision topics are shown only to roles
@@ -113,9 +129,43 @@ def projects(role: str) -> list[dict[str, Any]]:
 
 @v1.get("/projects/{project_id}/state", tags=["knowledge"])
 def project_state(project_id: str, role: str, as_of: datetime | None = None) -> dict[str, Any]:
-    """The full resolved decision state, for the timeline view."""
+    """The full resolved decision state plus the composed answer, for the timeline view."""
     _, ledger = _view(role)
-    return _guard(lambda: state_dict(ledger.resolve(project_id, as_of or datetime.now(), role)))
+    state = _guard(lambda: ledger.resolve(project_id, as_of or datetime.now(), role))
+    return {**state_dict(state), "answer": compose(state)}
+
+
+@v1.get("/projects/{project_id}/events", tags=["knowledge"])
+def project_events(project_id: str, role: str) -> dict[str, Any]:
+    """Every dated record of a project the role may read, with its classified act: the
+    points on the time-travel timeline. A project the role may not open yields no events."""
+    corpus, ledger = _view(role)
+    if project_id not in corpus.projects:
+        raise HTTPException(status_code=404, detail=f"unknown project: {project_id}")
+    if not corpus.can_open_project(role, project_id):
+        return {"project_id": project_id, "accessible": False, "events": []}
+    events = []
+    for rec in corpus.visible(role, corpus.by_project.get(project_id, [])):
+        claim = ledger.claims.get(rec.record_id)
+        if rec.timestamp is None or claim is None:
+            continue
+        events.append(
+            {
+                "record_id": rec.record_id,
+                "kind": rec.kind.value,
+                "timestamp": rec.timestamp.isoformat(timespec="minutes"),
+                "act": claim.act.value,
+                "value": claim.extraction.value,
+                "title": rec.title,
+                "status": rec.status,
+            }
+        )
+    return {
+        "project_id": project_id,
+        "accessible": True,
+        "attributes": ledger.attributes.get(project_id, []),
+        "events": events,
+    }
 
 
 @v1.get("/records/{record_id}", tags=["knowledge"])
@@ -130,3 +180,11 @@ def record(record_id: str, role: str) -> dict[str, Any]:
 
 
 app.include_router(v1)
+
+# The web UI: static files shipped inside the package, no external assets, so the demo
+# works offline. Mounted last so API and ops routes take precedence.
+app.mount(
+    "/",
+    StaticFiles(directory=str(resources.files("precedent").joinpath("web")), html=True),
+    name="web",
+)
