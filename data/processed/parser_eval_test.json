@@ -1,0 +1,12 @@
+{
+  "examples": 456,
+  "accuracy": {
+    "rules": {
+      "project": 0.8553,
+      "attribute": 0.8904,
+      "date": 0.8268,
+      "all": 0.7127
+    }
+  },
+  "t5_failures_sample": []
+}

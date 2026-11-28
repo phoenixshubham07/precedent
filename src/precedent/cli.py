@@ -23,6 +23,15 @@ def _build(dataset: str | None) -> tuple[Corpus, Ledger]:
     return corpus, Ledger(corpus)
 
 
+def _model(args: argparse.Namespace) -> object | None:
+    """The fine-tuned question parser unless --no-model was given or it is unavailable."""
+    if getattr(args, "no_model", False):
+        return None
+    from precedent import service
+
+    return service.question_parser()
+
+
 def _cmd_summary(args: argparse.Namespace) -> int:
     print(json.dumps(load_dataset(args.dataset).summary(), indent=2))
     return 0
@@ -30,7 +39,7 @@ def _cmd_summary(args: argparse.Namespace) -> int:
 
 def _cmd_ask(args: argparse.Namespace) -> int:
     corpus, ledger = _build(args.dataset)
-    a = ask(args.question, corpus, ledger, args.role, args.as_of, args.project)
+    a = ask(args.question, corpus, ledger, args.role, args.as_of, args.project, model=_model(args))
     if args.json:
         print(json.dumps(answer_dict(a), indent=2))
     else:
@@ -47,7 +56,7 @@ def _cmd_benchmark(args: argparse.Namespace) -> int:
     corpus, ledger = _build(args.dataset)
     queries = load_queries(args.queries or args.dataset or "data/raw/PS01_Missing_Context.xlsx")
     start = time.perf_counter()
-    results = run(corpus, ledger, queries)
+    results = run(corpus, ledger, queries, model=_model(args))
     ms = (time.perf_counter() - start) * 1000
     paths = write_outputs(results, args.out)
     statuses: dict[str, int] = {}
@@ -116,6 +125,83 @@ def _cmd_serve(args: argparse.Namespace) -> int:
     return 0
 
 
+# --- ML pipeline -------------------------------------------------------------------------
+
+
+def _cmd_ml_templates(args: argparse.Namespace) -> int:
+    from precedent.ml.parser_data import TEMPLATES_PATH, generate_templates
+
+    t = generate_templates(args.ollama_url, args.model, args.per_intent)
+    TEMPLATES_PATH.parent.mkdir(parents=True, exist_ok=True)
+    TEMPLATES_PATH.write_text(json.dumps(t, indent=2), encoding="utf-8")
+    print(f"wrote {TEMPLATES_PATH}: " + ", ".join(f"{k} {len(v)}" for k, v in t.items()))
+    return 0
+
+
+def _cmd_ml_data(args: argparse.Namespace) -> int:
+    from pathlib import Path
+
+    from precedent.ml.parser_data import build_dataset, load_templates, save_dataset
+
+    corpus, ledger = _build(args.dataset)
+    attrs = {p: ledger.attributes[p][0] for p in corpus.projects if ledger.attributes.get(p)}
+    splits = build_dataset(corpus.projects, attrs, load_templates(), per_template=args.per_template)
+    save_dataset(splits, Path(args.out))
+    print(" ".join(f"{k}={len(v)}" for k, v in splits.items()))
+    return 0
+
+
+def _cmd_ml_train(args: argparse.Namespace) -> int:
+    from pathlib import Path
+
+    from precedent.ml.parser_model import train
+
+    info = train(Path(args.data), Path(args.out), args.base_model, args.epochs)
+    print(json.dumps({k: v for k, v in info.items() if k != "history"}, indent=2))
+    for h in info["history"]:
+        loss, exact = h["train_loss"], h["val_exact"]
+        print(f"  epoch {h['epoch']}: loss {loss:.4f}  validation exact {exact:.3f}")
+    return 0
+
+
+def _cmd_ml_eval(args: argparse.Namespace) -> int:
+    from pathlib import Path
+
+    from precedent.answer import parse_question
+    from precedent.ml.parser_data import load_split
+    from precedent.ml.parser_model import T5Parser, evaluate
+
+    corpus, ledger = _build(args.dataset)
+    examples = load_split(Path(args.data) / f"parser_{args.split}.jsonl")
+    t5 = T5Parser(args.model) if Path(args.model).is_dir() else None
+
+    class _Reading:  # hands a batch-computed model reading to the production parser
+        def __init__(self, reading: object) -> None:
+            self.reading = reading
+
+        def parse(self, question: str, projects: object, vocabulary: object) -> object:
+            return self.reading
+
+    report = evaluate(
+        examples,
+        corpus.projects,
+        ledger.vocabulary,
+        lambda q: parse_question(q, corpus, ledger),
+        t5,
+        hybrid_parse=lambda q, reading: parse_question(q, corpus, ledger, _Reading(reading)),
+    )
+    out = Path(args.data) / f"parser_eval_{args.split}.json"
+    out.write_text(json.dumps(report, indent=2), encoding="utf-8")
+    print(f"{report['examples']} examples ({args.split}); report: {out}")
+    print(f"{'system':<8} {'project':>8} {'attribute':>10} {'date':>7} {'all slots':>10}")
+    for system, acc in report["accuracy"].items():
+        print(
+            f"{system:<8} {acc['project']:>8.1%} {acc['attribute']:>10.1%} "
+            f"{acc['date']:>7.1%} {acc['all']:>10.1%}"
+        )
+    return 0
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="precedent", description=__doc__)
     parser.add_argument("--version", action="version", version=__version__)
@@ -132,6 +218,7 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--project", help="project ID, if not named in the question")
     p.add_argument("--dataset")
     p.add_argument("--json", action="store_true")
+    p.add_argument("--no-model", action="store_true", help="parse with rules only")
     p.set_defaults(func=_cmd_ask)
 
     p = sub.add_parser("benchmark", help="answer a query sheet (practice or jury)")
@@ -141,6 +228,7 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument(
         "--self-check", action="store_true", help="also run the metadata-derived evaluation suite"
     )
+    p.add_argument("--no-model", action="store_true", help="parse with rules only")
     p.set_defaults(func=_cmd_benchmark)
 
     p = sub.add_parser("serve", help="run the HTTP API")
@@ -165,6 +253,31 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--admin-url", default=os.environ.get(ADMIN_URL_ENV), help=admin_help)
     p.add_argument("--dataset")
     p.set_defaults(func=_cmd_db_ingest)
+
+    mlp = sub.add_parser("ml", help="learned components: data, training, evaluation")
+    mlsub = mlp.add_subparsers(dest="ml_command", required=True)
+    p = mlsub.add_parser("templates", help="generate question templates with a local LLM")
+    p.add_argument("--ollama-url", default="http://localhost:11434")
+    p.add_argument("--model", default="qwen3:4b")
+    p.add_argument("--per-intent", type=int, default=30)
+    p.set_defaults(func=_cmd_ml_templates)
+    p = mlsub.add_parser("data", help="build parser train/validation/test splits")
+    p.add_argument("--dataset")
+    p.add_argument("--out", default="data/processed")
+    p.add_argument("--per-template", type=int, default=12)
+    p.set_defaults(func=_cmd_ml_data)
+    p = mlsub.add_parser("train-parser", help="fine-tune FLAN-T5 as the question parser")
+    p.add_argument("--data", default="data/processed")
+    p.add_argument("--out", default="models/parser-flan-t5-base")
+    p.add_argument("--base-model", default="google/flan-t5-base")
+    p.add_argument("--epochs", type=int, default=6)
+    p.set_defaults(func=_cmd_ml_train)
+    p = mlsub.add_parser("eval-parser", help="compare rules, T5 and hybrid on a split")
+    p.add_argument("--data", default="data/processed")
+    p.add_argument("--model", default="models/parser-flan-t5-base")
+    p.add_argument("--split", default="test", choices=["validation", "test"])
+    p.add_argument("--dataset")
+    p.set_defaults(func=_cmd_ml_eval)
 
     p = dbsub.add_parser("check", help="show how many rows each role can see")
     p.add_argument(

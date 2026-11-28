@@ -1,6 +1,11 @@
 from __future__ import annotations
 
+import os
 from datetime import datetime
+
+# Unit tests use the rule parser only, so they stay fast and deterministic whether or not
+# trained weights exist locally. The model has its own tests (tests/test_parser_model.py).
+os.environ.setdefault("PRECEDENT_PARSER_MODEL", "off")
 
 import pytest
 

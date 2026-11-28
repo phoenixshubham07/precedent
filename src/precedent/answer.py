@@ -12,6 +12,7 @@ import difflib
 import re
 from dataclasses import dataclass, field
 from datetime import datetime
+from typing import Any, Protocol
 
 from precedent.corpus import Corpus
 from precedent.data import parse_timestamp
@@ -29,7 +30,38 @@ class ParsedQuestion:
     notes: list[str] = field(default_factory=list)
 
 
-def parse_question(question: str, corpus: Corpus, ledger: Ledger) -> ParsedQuestion:
+class ModelParser(Protocol):
+    """A learned parser (ml.parser_model.T5Parser) whose output is already validated."""
+
+    def parse(self, question: str, projects: dict[str, str], vocabulary: list[str]) -> Any: ...
+
+
+def parse_question(
+    question: str, corpus: Corpus, ledger: Ledger, model: ModelParser | None = None
+) -> ParsedQuestion:
+    """Rules first. With a model: use its reading when it names a known project and
+    attribute; otherwise keep the rules' reading, filling gaps from the model. Any model
+    failure falls back to rules, so answers never depend on the model being available."""
+    rules = _parse_rules(question, corpus, ledger)
+    if model is None:
+        return rules
+    try:
+        m = model.parse(question, corpus.projects, ledger.vocabulary)
+    except Exception as exc:  # the model is optional; never let it break an answer
+        rules.notes.append(f"model parser unavailable ({type(exc).__name__}); used rules")
+        return rules
+    if m.valid:
+        notes = ["parsed by fine-tuned FLAN-T5", *m.notes]
+        return ParsedQuestion(m.project_id, m.attribute, m.as_of or rules.as_of, notes)
+    return ParsedQuestion(
+        rules.project_id or m.project_id,
+        rules.attribute or m.attribute,
+        rules.as_of or m.as_of,
+        [*rules.notes, "parsed by rules (model reading incomplete)"],
+    )
+
+
+def _parse_rules(question: str, corpus: Corpus, ledger: Ledger) -> ParsedQuestion:
     text = " ".join(question.split())
     low = text.casefold()
     notes: list[str] = []
@@ -65,7 +97,11 @@ def parse_question(question: str, corpus: Corpus, ledger: Ledger) -> ParsedQuest
 
     as_of = None
     if m := ISO_DATE.search(text):
-        as_of = datetime.fromisoformat(m.group(1) + ("T" + m.group(2) if m.group(2) else ""))
+        if m.group(2):
+            as_of = datetime.fromisoformat(f"{m.group(1)}T{m.group(2)}")
+        else:
+            # "on 2026-08-06" means as of the end of that day, including its decisions.
+            as_of = datetime.fromisoformat(m.group(1)).replace(hour=23, minute=59)
         notes.append("as-of date taken from the question text")
     return ParsedQuestion(project_id, attribute, as_of, notes)
 
@@ -150,10 +186,16 @@ def ask(
     role: str,
     as_of: datetime | str | None = None,
     project_id: str | None = None,
+    model: ModelParser | None = None,
 ) -> Answer:
     role = corpus.policy.role(role)  # reject unknown roles before doing anything else
-    parsed = parse_question(question, corpus, ledger)
+    parsed = parse_question(question, corpus, ledger, model)
     project_id = project_id or parsed.project_id
+    known = ledger.attributes.get(project_id or "", [])
+    if parsed.attribute and known and parsed.attribute not in known:
+        # Never resolve against an attribute the project does not have.
+        parsed.notes.append(f"'{parsed.attribute}' is not tracked for {project_id}")
+        parsed.attribute = known[0] if len(known) == 1 else None
     if isinstance(as_of, str) and as_of.strip():
         as_of = parse_timestamp(as_of, "as_of")
     as_of = as_of or parsed.as_of or datetime.now()

@@ -17,7 +17,7 @@ from typing import Any
 
 import openpyxl
 
-from precedent.answer import Answer, ask
+from precedent.answer import Answer, ModelParser, ask
 from precedent.corpus import Corpus, Kind, UnknownRoleError
 from precedent.data import DatasetError
 from precedent.ledger import Ledger, Status
@@ -86,12 +86,25 @@ def load_queries(path: str | Path) -> list[Query]:
     ]
 
 
-def run(corpus: Corpus, ledger: Ledger, queries: Iterable[Query]) -> list[Result]:
+def run(
+    corpus: Corpus, ledger: Ledger, queries: Iterable[Query], model: ModelParser | None = None
+) -> list[Result]:
     out = []
     for q in queries:
         try:
             out.append(
-                Result(q, ask(q.question, corpus, ledger, q.viewer_role, q.as_of, q.project_id))
+                Result(
+                    q,
+                    ask(
+                        q.question,
+                        corpus,
+                        ledger,
+                        q.viewer_role,
+                        q.as_of,
+                        q.project_id,
+                        model=model,
+                    ),
+                )
             )
         except (UnknownRoleError, DatasetError) as exc:
             out.append(Result(q, error=str(exc)))

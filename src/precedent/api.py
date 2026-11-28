@@ -90,7 +90,17 @@ def ask_question(req: AskRequest) -> dict[str, Any]:
     """Answer as of a point in time, as seen by a role, with sources and rationale."""
     corpus, ledger = _view(req.role)
     return _guard(
-        lambda: answer_dict(ask(req.question, corpus, ledger, req.role, req.as_of, req.project_id))
+        lambda: answer_dict(
+            ask(
+                req.question,
+                corpus,
+                ledger,
+                req.role,
+                req.as_of,
+                req.project_id,
+                model=service.question_parser(),
+            )
+        )
     )
 
 
