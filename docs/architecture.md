@@ -90,7 +90,9 @@ flowchart LR
 | Fine-tuned FLAN-T5 question parser | Planned |
 | Hybrid retrieval, NLI classifier, LLM rewrite with HHEM verification | Planned |
 | Naive-RAG baseline and comparison | Planned |
-| Handover pack, MCP server, red-team leak suite | Planned |
+| Handover pack (`handover.py`), API and UI tab | Built |
+| MCP server (`mcp_server.py`), role fixed at startup | Built; tested in-process and over stdio |
+| Red-team leak suite | Planned |
 
 ## Components
 
@@ -208,6 +210,31 @@ frameworks, CDNs or build step, so the demo runs offline.
 stand in for identity. In production the role must be derived from a verified identity (for
 example a token from the organization's identity provider). Signed role tokens are roadmap step
 13b.
+
+### Handover pack
+
+For a person, an as-of time and a reader's role, `build_handover` walks the person's records
+(authored documents, messages, chaired meetings, owned tasks) through the same classified
+claims and ledger used for answers:
+
+| Section | Rule |
+|---|---|
+| Decisions | Approved documents they authored; *in force* if it is the ledger's current decision, else *superseded* |
+| Open tasks | Their tasks with status Open or In progress; flagged if the source document has since been superseded |
+| Questions | Their questions, each with the decision that now answers it, or *open* if none exists |
+| Ideas never approved | Their proposals and alternatives whose value never appears in the approved history |
+| Outdated repeats | Their stale echoes of a value that differs from the approved one |
+| Knowledge concentration | Projects where every approved decision visible to the reader was authored by them |
+
+Records the reader may not read, or in projects the reader may not open, are excluded before
+any of this is computed, so restricted work leaves no trace, not even a count.
+
+### MCP server
+
+`precedent mcp` exposes the product to AI agents over the Model Context Protocol (stdio). The
+agent's role comes from `PRECEDENT_MCP_ROLE`, set by whoever deploys the agent, and is validated at
+startup. No tool has a role parameter, so nothing an agent reads or is told can change its access.
+The default is External, which can read nothing. Every result carries `viewed_as`.
 
 ### Planned components
 

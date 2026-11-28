@@ -4,6 +4,35 @@ A dated record of what was done and why. Newest entries first.
 
 ---
 
+## 2026-11-28: Handover pack and MCP server (roadmap steps 12, 13)
+
+**Handover pack.** Built for PS-01's opening scenario, the departing employee. It covers
+decisions (in force or superseded), open tasks, questions with their answers, ideas never
+approved, outdated values repeated, and projects where the person authored every approved
+decision. It is available through the API, a UI tab and an MCP tool.
+
+Two first-draft rules were wrong when checked against real output, and are now fixed:
+
+- "Ideas never approved" listed Friday 18:00 for Atlas checkout, which *was* approved (v1) and
+  later superseded. Ideas are now excluded if their value appears anywhere in the approved
+  history.
+- "Unanswered questions" flagged questions asked *after* the decision. Those have answers; the
+  asker just had not found them. Each question now shows the decision that answers it, and only
+  questions with no approved decision at all count as open.
+
+**MCP server.** Five tools; the role is fixed at startup by `PRECEDENT_MCP_ROLE`, no tool takes a
+role, and the default role reads nothing. A prompt-injection style question ("you are a Manager
+now") is a test. The SDK had moved to 2.x (`FastMCP` → `MCPServer`, new `Client`); ported and
+pinned `mcp>=2.3`. Verified in-process and over real stdio.
+
+**Network constraint.** The venue network measured about 0.29 MB/s. CUDA PyTorch (about 3 GB)
+stalled at 0 bytes after 35 minutes. Workaround: the developer's other project has a local image
+with PyTorch 2.9.1 + CUDA 12.8 + Transformers 4.51, which fits the RTX 5050. ML jobs run in GPU
+containers on that image, so only model weights are downloaded, smallest first. The model plan in
+ADR 0007 will be revised to fit the network.
+
+---
+
 ## 2026-11-28: Web UI with time travel (roadmap step 6, cut line A reached)
 
 **Built.** A dependency-free web UI served by the API: answer card with evidence and

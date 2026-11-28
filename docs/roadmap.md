@@ -36,8 +36,8 @@ and shows it, then adds depth that a chatbot does not have.
 | 10 | Verified rewriting: Qwen3-8B rewrite plus per-sentence check by HHEM-2.1 (itself a fine-tuned FLAN-T5), with fallback | |
 | 11 | Naive-RAG baseline and comparison table | |
 | **B** | **Cut line B: full ML story with measurements** | |
-| 12 | Handover pack for a departing employee | |
-| 13 | MCP server (`ask`, `timeline`, `handover`) with the caller's role enforced | |
+| 12 | Handover pack for a departing employee | ✅ API, UI tab, MCP tool |
+| 13 | MCP server (`ask`, `timeline`, `handover`) with the caller's role enforced | ✅ role fixed at startup; prompt-injection test |
 | 13b | Signed role tokens: the API derives the role from a verified token, not a request parameter (demo mode keeps the picker) | |
 | 14 | Red-team leak suite in CI | |
 | 15 | Compose stack with GPU profile for models; confidence calibration | |

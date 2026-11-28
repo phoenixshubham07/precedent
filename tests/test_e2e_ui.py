@@ -128,3 +128,21 @@ def test_fast_slider_drag_never_leaves_a_stale_answer(page):
     )
     page.wait_for_timeout(600)  # let any straggling responses arrive
     assert page.text_content("#answer .badge") == "No records yet"
+
+
+def test_handover_view_respects_access(page):
+    value_is(page, "Tuesday 10:00")
+    page.click("#tab-handover")
+    page.click('#people button:has-text("Staff 05")')
+    page.wait_for_function(
+        "document.querySelector('#handover .ho-name')?.textContent.includes('U005')"
+    )
+    staff_view = page.text_content("#handover")
+    # U005 decided only on restricted projects: none of that may reach a Staff reader.
+    for restricted in ("P005", "P010", "P015", "P020", "Knowledge that leaves with them"):
+        assert restricted not in staff_view
+    page.click('#roles button:has-text("Manager")')
+    page.wait_for_function(
+        "document.querySelector('#handover')?.textContent.includes('Knowledge that leaves with them')"
+    )
+    assert "P005, P010, P015, P020" in page.text_content("#handover")

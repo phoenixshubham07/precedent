@@ -52,6 +52,9 @@ Staff refusal on restricted projects, and Manager access.
 
 | UI end-to-end (headless Chromium) | 5 scenarios: current answer; time travel by clicking records; restricted project as Staff vs Manager; typo question and record dialog; a fast 40-step slider sweep must end on the correct answer |
 
+| Handover pack | 10 tests: in-force vs superseded decisions, knowledge concentration, restricted work invisible to Staff without a trace, ideas exclude ever-approved values, questions linked to answers, time bounds |
+| MCP server | 6 tests via an in-process MCP client: no tool takes a role; unconfigured agent sees nothing; Staff agent told to act as Manager is still refused with no leaked values; misconfigured role fails at startup. Also checked over real stdio |
+
 Browser tests (`tests/test_e2e_ui.py`) run when Playwright is installed (`pip install -e ".[e2e]"`),
 and in CI in their own job.
 

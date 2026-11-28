@@ -19,8 +19,9 @@ from precedent import __version__, service
 from precedent.answer import ask, compose
 from precedent.corpus import Corpus, UnknownRoleError
 from precedent.data import DatasetError
+from precedent.handover import UnknownPersonError, build_handover
 from precedent.ledger import Ledger
-from precedent.serialize import answer_dict, record_dict, state_dict
+from precedent.serialize import answer_dict, handover_dict, record_dict, state_dict
 
 T = TypeVar("T")
 
@@ -176,6 +177,27 @@ def project_events(project_id: str, role: str) -> dict[str, Any]:
         "attributes": ledger.attributes.get(project_id, []),
         "events": events,
     }
+
+
+@v1.get("/people", tags=["handover"])
+def people(role: str) -> list[dict[str, Any]]:
+    """People in the organization (names and teams are not restricted)."""
+    corpus, _ = _view(role)
+    return [
+        {"person_id": pid, "name": p.get("name"), "team": p.get("team"), "role": p.get("role")}
+        for pid, p in sorted(corpus.people.items())
+    ]
+
+
+@v1.get("/people/{person_id}/handover", tags=["handover"])
+def handover(person_id: str, role: str, as_of: datetime | None = None) -> dict[str, Any]:
+    """Handover pack for a departing employee, limited to what `role` may read."""
+    corpus, ledger = _view(role)
+    try:
+        pack = build_handover(corpus, ledger, person_id, role, as_of or datetime.now())
+    except UnknownPersonError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+    return handover_dict(pack)
 
 
 @v1.get("/records/{record_id}", tags=["knowledge"])

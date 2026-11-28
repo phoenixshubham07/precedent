@@ -32,12 +32,28 @@
   </header>
 
   <div class="layout">
-    <nav class="sidebar" aria-label="Projects">
-      <h2 class="section-title">Projects</h2>
-      <ul id="projects" class="project-list"></ul>
+    <nav class="sidebar" aria-label="Navigation">
+      <div class="tabs" role="tablist" aria-label="View">
+        <button type="button" role="tab" id="tab-decisions" aria-selected="true">Decisions</button>
+        <button type="button" role="tab" id="tab-handover" aria-selected="false">Handover</button>
+      </div>
+      <div id="nav-decisions">
+        <h2 class="section-title">Projects</h2>
+        <ul id="projects" class="project-list"></ul>
+      </div>
+      <div id="nav-handover" hidden>
+        <h2 class="section-title">Who is leaving?</h2>
+        <ul id="people" class="project-list"></ul>
+      </div>
     </nav>
 
     <main class="content">
+      <div id="view-handover" hidden>
+        <section id="handover" class="card" aria-live="polite">
+          <p class="empty">Pick a person to see what they leave behind.</p>
+        </section>
+      </div>
+      <div id="view-decisions" class="stack">
       <form id="ask-form" class="ask" autocomplete="off">
         <label for="question" class="visually-hidden">Ask a question</label>
         <input id="question" type="text"
@@ -65,6 +81,7 @@
         </div>
         <div id="compare" class="compare"></div>
       </section>
+      </div>
     </main>
   </div>
 

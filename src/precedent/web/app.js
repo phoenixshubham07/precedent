@@ -25,7 +25,7 @@ const ACT = {
 };
 const LANES = ["Decisions", "Noise", "Questions"];
 
-const ui = { role: "Staff", asOf: "", project: null, projects: [], events: [] };
+const ui = { role: "Staff", asOf: "", project: null, projects: [], events: [], view: "decisions", person: null };
 
 // ---------------------------------------------------------------- helpers
 
@@ -92,6 +92,7 @@ async function setRole(role) {
   renderRoles();
   await loadProjects();
   if (ui.project) await selectProject(ui.project, { keepTime: true });
+  if (ui.person) await selectPerson(ui.person);
 }
 
 function setAsOf(value, { fromSlider = false } = {}) {
@@ -99,6 +100,7 @@ function setAsOf(value, { fromSlider = false } = {}) {
   $("#asof").value = value;
   if (!fromSlider) renderTimeline();
   refreshState();
+  if (ui.view === "handover" && ui.person) selectPerson(ui.person);
 }
 
 // ---------------------------------------------------------------- projects
@@ -394,6 +396,96 @@ async function onAsk(event) {
   }
 }
 
+// ---------------------------------------------------------------- handover
+
+function setView(view) {
+  ui.view = view;
+  $("#tab-decisions").setAttribute("aria-selected", String(view === "decisions"));
+  $("#tab-handover").setAttribute("aria-selected", String(view === "handover"));
+  $("#nav-decisions").hidden = view !== "decisions";
+  $("#nav-handover").hidden = view !== "handover";
+  $("#view-decisions").hidden = view !== "decisions";
+  $("#view-handover").hidden = view !== "handover";
+  if (view === "handover" && !$("#people").children.length) loadPeople();
+}
+
+async function loadPeople() {
+  const list = $("#people");
+  try {
+    const people = await api(`/api/v1/people?${query({ role: ui.role })}`);
+    list.replaceChildren(...people.map((p) =>
+      el("li", {}, el("button", {
+        type: "button", "aria-current": String(p.person_id === ui.person),
+        onclick: () => selectPerson(p.person_id),
+      },
+      el("span", { class: "pname" }, p.name),
+      el("span", { class: "pid" }, p.person_id),
+      el("span", { class: "pattr" }, `${p.team} · ${p.role}`)))));
+  } catch (err) {
+    showError(list, err);
+  }
+}
+
+let latestHandover = 0;
+
+async function selectPerson(personId) {
+  ui.person = personId;
+  for (const b of document.querySelectorAll("#people button")) {
+    b.setAttribute("aria-current", String(b.querySelector(".pid")?.textContent === personId));
+  }
+  const seq = ++latestHandover;
+  const box = $("#handover");
+  try {
+    const h = await api(`/api/v1/people/${encodeURIComponent(personId)}/handover?${query({ role: ui.role, as_of: ui.asOf })}`);
+    if (seq === latestHandover) renderHandover(h);
+  } catch (err) {
+    if (seq === latestHandover) showError(box, err);
+  }
+}
+
+function hoSection(title, items, tagFor) {
+  if (!items.length) return null;
+  return el("div", { class: "ho-section" }, el("h3", {}, `${title} (${items.length})`),
+    ...items.map((i) => el("div", { class: "ho-row" },
+      chip(i.record_id),
+      el("div", {}, i.summary, el("div", { class: "proj" }, `${i.project_name} (${i.project_id})${i.timestamp ? " · " + fmt(i.timestamp) : ""}`)),
+      tagFor ? tagFor(i) : null)));
+}
+
+function renderHandover(h) {
+  const openQ = h.questions.filter((q) => q.status === "open").length;
+  const box = $("#handover");
+  const parts = [
+    el("div", { class: "ho-head" },
+      el("div", {},
+        el("div", { class: "meta" }, `Handover pack · ${h.team} · ${h.role}`),
+        el("div", { class: "ho-name" }, `${h.person_name} (${h.person_id})`),
+        el("div", { class: "meta" }, `as of ${fmt(h.as_of)} · viewing as ${h.viewer_role} · only records you may read are included`))),
+    el("div", { class: "ho-stats" },
+      el("div", { class: `stat ${h.attention_count ? "attn" : ""}` }, el("b", {}, h.attention_count), "need attention"),
+      el("div", { class: "stat" }, el("b", {}, h.decisions.length), "decisions made"),
+      el("div", { class: "stat" }, el("b", {}, h.open_tasks.length), "open tasks"),
+      el("div", { class: "stat" }, el("b", {}, openQ), "open questions")),
+  ];
+  if (h.sole_decision_owner_of.length) {
+    parts.push(el("div", { class: "ho-section" },
+      el("h3", {}, "Knowledge that leaves with them"),
+      el("p", {}, `Authored every approved decision on: ${h.sole_decision_owner_of.join(", ")}. Brief a successor on these first.`)));
+  }
+  parts.push(
+    hoSection("Open tasks to reassign", h.open_tasks, (i) => el("span", { class: "tag warn" }, i.status)),
+    hoSection("Decisions they made", h.decisions, (i) => el("span", { class: `tag ${i.status === "in force" ? "good" : ""}` }, i.status)),
+    hoSection("Questions they asked", h.questions, (i) => el("span", { class: `tag ${i.status === "open" ? "warn" : "good"}` }, i.status)),
+    hoSection("Ideas never approved (do not treat as decided)", h.unapproved_ideas, null),
+    hoSection("Outdated values they repeated", h.outdated_repeats, null),
+    hoSection("Meetings they chaired", h.meetings_chaired, null),
+  );
+  if (!h.decisions.length && !h.open_tasks.length && !h.questions.length && !h.unapproved_ideas.length) {
+    parts.push(el("p", { class: "empty" }, "Nothing from this person is visible to your role."));
+  }
+  box.replaceChildren(...parts.filter(Boolean));
+}
+
 // ---------------------------------------------------------------- start
 
 document.addEventListener("DOMContentLoaded", async () => {
@@ -401,6 +493,8 @@ document.addEventListener("DOMContentLoaded", async () => {
   $("#asof").addEventListener("change", (e) => setAsOf(e.target.value));
   $("#asof-now").addEventListener("click", () => setAsOf(""));
   $("#ask-form").addEventListener("submit", onAsk);
+  $("#tab-decisions").addEventListener("click", () => setView("decisions"));
+  $("#tab-handover").addEventListener("click", () => setView("handover"));
   await loadProjects();
   const first = ui.projects.find((p) => p.accessible);
   if (first) await selectProject(first.project_id);

@@ -118,6 +118,13 @@ def _cmd_db_check(args: argparse.Namespace) -> int:
     return 0
 
 
+def _cmd_mcp(args: argparse.Namespace) -> int:
+    from precedent import mcp_server
+
+    mcp_server.main()
+    return 0
+
+
 def _cmd_serve(args: argparse.Namespace) -> int:
     import uvicorn
 
@@ -235,6 +242,11 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--host", default="127.0.0.1")
     p.add_argument("--port", type=int, default=8000)
     p.set_defaults(func=_cmd_serve)
+
+    p = sub.add_parser(
+        "mcp", help="run the MCP server over stdio; role fixed by $PRECEDENT_MCP_ROLE"
+    )
+    p.set_defaults(func=_cmd_mcp)
 
     dbp = sub.add_parser("db", help="PostgreSQL: setup, ingest, check row-level security")
     dbsub = dbp.add_subparsers(dest="db_command", required=True)
