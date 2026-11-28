@@ -4,18 +4,28 @@
 
 When people leave, their decisions stay behind in documents, chats, tickets and meetings. Search
 finds those records, but it cannot tell an approved decision from a draft, a rumour or an
-outdated copy. Often the newest and most similar record is exactly the wrong one. Precedent
-compiles those records into a time-aware **decision ledger** and answers from it: the approved
-value as of any moment, the reason it changed, the records that prove it, and what is still
-circulating but was never approved. Every answer respects the asker's access rights.
+outdated copy.
+
+In the PS-01 dataset, **240 records state a decision value and only 40 of them match the decision
+in force today.** The other 200 are drafts, replaced decisions, outdated repeats and suggestions
+nobody approved. On all 20 projects, the newest of those records is one of the wrong ones, and 80
+records contradicted a decision *after* it was made. Search returns all of them; a RAG system
+answers from whichever looks most relevant.
+
+Precedent compiles those records into a time-aware **decision ledger** and answers from it: the
+approved value as of any moment, the reason it changed, and the records that prove it. It also
+shows which records to ignore, **who is still working from the old answer**, and **what changed
+while you were away**. Every answer respects the asker's access rights, enforced by the database.
 
 Built by Team Netrunners for INNOVEDAM 2026, track **PS-01 "The Missing Context"**. All data is
 synthetic.
 
-> **Status:** the ledger, question answering, benchmark, CLI, API, PostgreSQL storage with
-> row-level security, and the web UI are built and verified (900/900 on an independent
-> metadata-derived suite on both backends; browser tests for the UI). The model layers are next;
-> see [docs/roadmap.md](docs/roadmap.md).
+> **Status:** built and tested. Ledger, question answering (rules plus a fine-tuned FLAN-T5),
+> evidence profile, drift, catch-up, handover pack, verified plain-English rewriting, PostgreSQL
+> with row-level security, web UI, CLI, API and MCP server. 900/900 on an independent
+> metadata-derived suite, 0 leaks in the red-team suite on both backends, browser tests for the
+> UI, CI on every push. Not built: hybrid retrieval for open-ended questions and a learned act
+> classifier ([roadmap](docs/roadmap.md)).
 
 ## Example
 
@@ -30,7 +40,7 @@ Not approved, do not act on: Friday 20:00 (M011, M019, D004, M003).
 Outdated values still repeated: Friday 18:00 (D005, M010, M018, M002).
 ```
 
-![Precedent web UI: approved value with rationale and sources, unapproved and outdated values flagged, a time-travel timeline of every record, and the same answer for roles with equal or less access](docs/img/ui-current.png)
+![Precedent web UI: the decision in force with when, why and what it replaced, then every record that states a value ranked against it](docs/img/ui-current.png)
 
 Drag the timeline back to before the decision and the answer changes to what was true then:
 
@@ -44,26 +54,54 @@ The same question, asked at other times or as other roles:
 | as of 2026-08-06 | Friday 18:00 (initial approval, D002) |
 | as External | Refused. No values, records or reasons are disclosed |
 
+## Beyond the answer
+
+**What a search would have shown you.** Every record that states a value for the decision, oldest
+first, marked by how it relates to the decision in force. On Atlas checkout, 2 of 12 match, and
+the newest states a value nobody approved.
+
+![Twelve records that state a release window: one decision in force, one agreeing meeting, one replaced decision, five outdated repeats and four unapproved suggestions](docs/img/ui-evidence.png)
+
+**Still in circulation.** Records written after the decision that still say something else: who
+wrote them, what they said and how long after the change. Precedent drafts a correction notice
+from the record, addressed to exactly those people. No model writes it, so it cannot invent a
+value.
+
+![Six records by six people that contradicted the release window after it changed, and a generated correction notice](docs/img/ui-drift.png)
+
+**Catch up.** Back from leave, or new to the team: every decision you may read that changed
+between two dates, with the reason, the approvals in between, and how many people are still
+contradicting it. Each entry opens the decision at that moment.
+
+![Changes between 7 and 12 August as seen by Staff: one changed decision, two new ones, four projects not visible](docs/img/ui-catch-up.png)
+
+The same views are available to agents (MCP tools `decision_state`, `catch_up_since`), on the
+command line (`precedent catchup --since 2026-08-07 --role Staff`) and in the API.
+
 ## How it works
 
 | Stage | What happens |
 |---|---|
 | **Access first** | The viewer's role decides which records exist for the request: in the database through row-level security, and again in the application. No search, model or answer ever sees past that line. |
-| **Classify every record** | Each record is classified by what it does to knowledge: proposal, decision, revision, meeting confirmation, unapproved alternative, stale echo, question or noise. Rules first, then a zero-shot NLI model as a second opinion. Document status metadata is authoritative. |
+| **Classify every record** | Each record is classified by what it does to knowledge: proposal, decision, revision, meeting confirmation, unapproved alternative, stale echo, question or noise. Rules over the text; document status metadata is authoritative. |
+| **Read the question** | Rules first. When they are unsure, a fine-tuned FLAN-T5-base reads the question (typos, synonyms, unseen phrasing), and its reading is grounded to known projects and topics. |
 | **Replay the ledger** | For the requested time, replay what existed. Approved documents decide, explicit or implicit supersession applies, and conflicts are reported rather than guessed. |
-| **Answer with evidence** | A cited answer is composed from the ledger. An optional local LLM can rewrite it, but each sentence must pass a hallucination-detection check against the cited records or the cited original is returned. |
+| **Answer with evidence** | A cited answer is composed from the ledger. An optional local LLM can rewrite it, but each sentence must pass HHEM-2.1 and a fact lock against the cited records, or the cited original is returned. |
+| **Show the noise** | From the same role view: every record ranked against the decision in force, who contradicted it afterwards, and what changed between two dates. |
 
 ```mermaid
 flowchart LR
-  R["Documents, messages,<br/>meetings, tasks"] --> C["Classify acts<br/>rules + NLI"]
-  C --> DB[("PostgreSQL<br/>+ pgvector<br/>+ row-level security")]
-  Q["Question + role + as-of"] --> DB
+  R["Documents, messages,<br/>meetings, tasks"] --> C["Classify acts<br/>rules + status metadata"]
+  C --> DB[("PostgreSQL 17<br/>row-level security")]
+  Q["Question + role + as-of"] --> P["Read the question<br/>rules, then fine-tuned FLAN-T5"]
+  P --> L
   DB --> L["Decision ledger<br/>replay as of T"]
-  DB --> H["Hybrid retrieval<br/>dense + keyword + rerank"]
   L --> A["Cited answer"]
-  H --> A
-  A --> V["Optional LLM rewrite<br/>verified per sentence"]
-  V --> S["Web UI, CLI,<br/>MCP server, handover pack"]
+  L --> I["Evidence profile, drift,<br/>catch-up, handover"]
+  A --> V["Optional rewrite: Qwen3-4B<br/>kept only if HHEM-2.1 + fact lock pass"]
+  A --> S["Web UI, CLI, API,<br/>MCP server"]
+  I --> S
+  V --> S
 ```
 
 Full design: [docs/architecture.md](docs/architecture.md).
@@ -169,7 +207,9 @@ briefs their successor, limited to what the reader may see:
 
 Restricted work is left out without a trace, not even as a count.
 
-**Leak testing.** A red-team suite attacks every surface (API, handover, MCP) as Staff and External with prompt injection, ID enumeration, value guessing and homoglyph names. It checks for all 134 restricted record IDs and every restricted-only value. 0 leaks, on both backends, in CI.
+![Handover pack for Staff 01 as seen by a Manager: items needing attention, four projects where they authored every approved decision, open tasks and decisions](docs/img/ui-handover.png)
+
+**Leak testing.** A red-team suite attacks every surface (API, evidence and drift, catch-up, handover, MCP) as Staff and External with prompt injection, ID enumeration, value guessing and homoglyph names. It checks for all 134 restricted record IDs and every restricted-only value. 0 leaks, on both backends, in CI.
 
 ## For AI agents (MCP)
 
@@ -199,7 +239,9 @@ docker run -i --rm -e PRECEDENT_MCP_ROLE=Staff ghcr.io/phoenixshubham07/netrunne
 | `GET /api/v1/people?role=` | People (names and teams) |
 | `GET /api/v1/people/{id}/handover?role=&as_of=` | Handover pack for a departing employee |
 | `GET /api/v1/projects?role=` | Projects; decision topics only for projects the role may open |
-| `GET /api/v1/projects/{id}/state?role=&as_of=` | Full resolved decision state (timeline view) |
+| `GET /api/v1/projects/{id}/state?role=&as_of=` | Full resolved decision state, evidence profile and drift |
+| `GET /api/v1/changes?role=&since=&until=` | Catch-up: what changed in every visible decision between two moments |
+| `GET /api/v1/span?role=` | First and last timestamp among the records the role may read |
 | `GET /api/v1/records/{id}?role=` | One source record, only if the role may read it; hidden and missing records look the same |
 | `GET /health`, `/ready`, `/version` | Operations |
 
@@ -213,8 +255,10 @@ pytest --cov
 ## Repository layout
 
 ```
-src/precedent/   data loading, records and access, act classifier, ledger, answers, benchmark, API, CLI
-tests/           unit, edge-case and whole-dataset tests
+src/precedent/   data loading, records and access, act classifier, ledger, insights, answers,
+                 benchmark, API, CLI, MCP server, web UI, ml/ (parser, verifier, RAG baseline)
+tests/           unit, whole-dataset, red-team, PostgreSQL and browser tests
+scripts/         model download, container training, screenshots
 data/raw/        PS-01 participant workbook (synthetic)
 docs/            architecture, rules, data notes, evaluation, roadmap, dev log, decisions
 .github/         CI (lint, tests, container smoke test) and CD (GHCR images, releases)
@@ -249,8 +293,10 @@ That work is preserved at git tag `ps04-final`.
   requests whose claimed role differs. In production the token would come from the company's
   identity provider.
 - The dataset is synthetic with deterministic patterns. Rule-based classification is exact on it;
-  real organizational text would lean more on the learned classifier and retrieval layers, which
-  are being added and evaluated separately.
+  real organizational text would need a learned act classifier and retrieval for open-ended
+  questions, which are not built yet.
+- Drift says a record disagreed with the decision after it was made. It cannot tell whether the
+  author had seen the decision; it is a prompt to check, not an accusation.
 
 ## License
 

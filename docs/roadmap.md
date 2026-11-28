@@ -12,6 +12,7 @@ and shows it, then adds depth that a chatbot does not have.
 
 | Typical entry | Precedent |
 |---|---|
+| Returns the answer | Returns the answer, and which of the other records to ignore, and who is still repeating the old one |
 | Retrieves similar text, lets an LLM decide | Ledger decides from authority, time and supersession; models assist |
 | Filters access in the prompt, if at all | Row-level security in the database, before retrieval |
 | Answers from the latest data | Answers as of any point in time; time-travel timeline |
@@ -40,6 +41,7 @@ and shows it, then adds depth that a chatbot does not have.
 | 13 | MCP server (`ask`, `timeline`, `handover`) with the caller's role enforced | ✅ role fixed at startup; prompt-injection test |
 | 13b | Signed role tokens: the API derives the role from a verified token, not a request parameter (demo mode keeps the picker) | ✅ JWT HS256; 8 tests incl. forged, tampered, expired, alg=none |
 | 14 | Red-team leak suite in CI | ✅ 39 attacks x every surface; in-memory and PostgreSQL; 0 leaks |
+| 14b | **Show the noise**: evidence profile, drift (who still contradicts a decision), catch-up between two dates; register-style UI redesign | ✅ API, UI, CLI, MCP; red-team covered; ADR 0009 |
 | 15 | Compose stack with GPU profile for models; confidence calibration | |
 | 16 | Submission: docs updated with measured numbers, release `v1.0.0`, demo rehearsed twice | |
 
@@ -51,7 +53,7 @@ and shows it, then adds depth that a chatbot does not have.
 | Checkpoint 2 | 20 | Steps 1–5 working, 50+ tests, CI green |
 | Functional completeness | 15 | Steps 1–6 end to end |
 | Engineering quality | 15 | Tests, independent suite, CI/CD, versioned API, hardened container, ADRs |
-| Innovation | 10 | Epistemic act classification, time-travel ledger, database-level access control, fine-tuned FLAN-T5 parser, verified generation, handover pack, MCP |
+| Innovation | 10 | Epistemic act classification, time-travel ledger, evidence profile and drift, catch-up, database-level access control, fine-tuned FLAN-T5 parser, verified generation, handover pack, MCP |
 | Live benchmark | 10 | `precedent benchmark --queries` on the jury sheet |
 | Industry applicability | 5 | Handover pack; MCP for AI agents; access model matching real RBAC |
 | Reliability and security | 5 | Row-level security, leak suite, refusals that disclose nothing, fallbacks |

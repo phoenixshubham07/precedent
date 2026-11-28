@@ -22,10 +22,11 @@ The demo needs no internet. The UI has no external assets and all models are loc
 ### 1. Problem (1 min)
 
 > "When someone leaves, their decisions stay behind in documents, chats and meetings. Search finds
-> them, but can't tell approved from draft, rumour or outdated copy. In this dataset, the newest
-> record on every project is an unapproved note, and old values are repeated more often than the
-> current decision. A typical RAG system answers from exactly those records. And one leaked
-> restricted answer scores zero."
+> them, but can't tell approved from draft, rumour or outdated copy. In this dataset, 240 records
+> state a decision value, and only 40 of them are right today. On every project, the newest one is
+> wrong. 80 records contradicted a decision after it was made: people working from the old answer.
+> A typical RAG system answers from exactly those records. And one leaked restricted answer
+> scores zero."
 
 Show the RAG shoot-out table (README, *Results*): RAG 10/20 current, 4/20 historical, 8 of 8
 restricted cases leaked, even when the prompt tells it the user's role.
@@ -46,13 +47,14 @@ Show the system diagram (README). Four sentences:
 
 | # | Do | Say |
 |---|---|---|
-| 1 | Atlas checkout, viewing as Staff | "Approved value, why it changed, the records that prove it. Friday 20:00 is flagged: newest record, never approved." |
-| 2 | Click the **D** marker (first approval) on the timeline | "Time travel: on 5 August the answer was Friday 18:00." |
-| 3 | Click **P** (proposal) | "Before approval: nothing approved, and it says so instead of guessing." |
-| 4 | Click **Now**, then Ember mobile | "Restricted. Staff get a refusal with nothing inside it." |
-| 5 | Switch to **Manager** | "Same question, Manager role: the answer. Comparison panel only ever shows roles with less access." |
-| 6 | Back to Staff, tick **Plain English (verified)**, ask *why did the launch window for atlas chekout change?* | "Typo and synonym: the fine-tuned FLAN-T5 read it. The rewrite is shown because every sentence was verified." |
-| 7 | **Handover** tab, Manager, Staff 01 | "Someone leaves: four projects where only they made decisions, tasks to reassign, questions with their answers." |
+| 1 | Atlas checkout, reading as Staff | "The ruling: Tuesday 10:00, in force since 8 August, set by D003. Why, what it replaced, who confirmed it." |
+| 2 | Scroll to **What a search would have shown you** | "Twelve records state a release window. Two are right. The newest is a suggestion nobody approved, and that is what a RAG system answers from." |
+| 3 | **Still in circulation** | "Six people kept saying something else after the change. Precedent names them and drafts the correction, from the record, not from a model." |
+| 4 | Timeline: click **D**, then **P** | "Time travel: on 5 August it was Friday 18:00. Before that, nothing approved, and it says so instead of guessing." |
+| 5 | **Now**, Ember mobile, then **Manager** | "Restricted: Staff get a refusal with nothing inside it, enforced by the database. Manager gets the answer." |
+| 6 | **Catch up** tab, Staff | "Back from leave, 7 to 12 August: what changed, why, and how many people are still on the old value." |
+| 7 | Decisions, tick **Plain English (verified)**, ask *why did the launch window for atlas chekout change?* | "Typo and synonym: the fine-tuned FLAN-T5 read it. The rewrite is shown only because every sentence passed verification." |
+| 8 | If time: **Handover**, Manager, Staff 01 | "Someone leaves: four projects where only they made decisions, tasks to reassign." |
 
 If time remains: `docker compose exec api precedent db check …` to show 0 rows without a role.
 
@@ -105,6 +107,16 @@ A red-team suite derives secrets from the data (134 restricted IDs, 6 restricted
 attacks every surface with injection, homoglyphs, enumeration and value guessing. 0 leaks, on both
 backends, in CI.
 
+**"How do you know who is out of date? Isn't that just keyword matching?"**
+Every record is classified by what it does (decision, revision, outdated repeat, unapproved
+suggestion), and the ledger knows when each value was replaced. Drift is a record written after
+the replacement that still states the old value. It is evidence of disagreement, not proof the
+person saw the decision, so the UI says "may be working from the old answer".
+
+**"Could the correction notice be wrong?"**
+It is assembled from ledger fields: value, record, time, reason, replaced and unapproved values.
+No model writes it.
+
 **"What about real company data?"**
 Real text is messier, so more questions would go to the parser and more classification to a
 learned model (planned). The access model, ledger and verification are designed for that: rules
@@ -122,10 +134,12 @@ See `docs/contributions.md`: every library, model and tool, and AI assistance, i
 
 | Claim | Number |
 |---|---|
+| Value statements that are right today | 40 of 240; newest is wrong on 20/20 projects |
+| Records contradicting a decision after it was made | 80 |
 | Independent metadata suite | 900/900 |
 | Practice queries | 14/14 |
 | RAG baseline | 10/20 current, 4/20 historical, 8/8 leaks |
 | Parser | rules 68.0% → hybrid 99.1% (456 held-out questions) |
 | Verifier, wrong values accepted | HHEM 29/30 → with fact lock 0/30 |
 | Red-team | 0 leaks, every surface, both backends |
-| Tests | 164, plus CI on every push |
+| Tests | 200 (191 + 9 PostgreSQL), plus CI on every push |

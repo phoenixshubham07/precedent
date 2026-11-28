@@ -11,3 +11,4 @@ an earlier one instead.
 | [0006](0006-ledger-is-the-source-of-truth.md) | The ledger decides; models assist and are verified |
 | [0007](0007-data-and-model-stack.md) | PostgreSQL + pgvector + row-level security; local models on the GPU |
 | [0008](0008-models-under-real-constraints.md) | Models chosen under real constraints; a fine-tuned FLAN-T5 parser |
+| [0009](0009-evidence-drift-catch-up.md) | Show the noise: evidence profile, drift and catch-up |

@@ -86,12 +86,12 @@ flowchart LR
 | Benchmark harness, metadata self-check suite (`benchmark.py`) | Built |
 | CLI, REST API v1 | Built |
 | PostgreSQL + pgvector + row-level security (`db/`), backend switch (`backend.py`) | Built; fails closed; matches in-memory on 900/900 |
-| Web UI with time-travel timeline (`web/`) | Built; browser-tested |
+| Web UI (`web/`): ruling, evidence, drift, time travel, catch-up, handover | Built; browser-tested, including phone width |
+| Evidence profile, drift, catch-up (`insights.py`) | Built; API, UI, CLI and MCP; covered by the red-team suite |
 | Fine-tuned FLAN-T5 question parser (`ml/parser_*`) | Built; 99.1% all-slot accuracy on held-out phrasing and projects |
 | Naive-RAG baseline (`ml/baseline.py`) | Built; see evaluation |
 | Verified rewriting (`ml/verify.py`): Qwen3-4B + HHEM-2.1 + fact lock | Built; see evaluation |
 | Hybrid retrieval, learned act classifier | Planned |
-| Naive-RAG baseline and comparison | Planned |
 | Handover pack (`handover.py`), API and UI tab | Built |
 | MCP server (`mcp_server.py`), role fixed at startup | Built; tested in-process and over stdio |
 | Red-team leak suite (`tests/test_redteam.py`) | Built; runs in CI on both backends |
@@ -190,14 +190,35 @@ process, which could set any role.
 | Staff | 536 | 496 |
 | Manager | 670 | 620 |
 
+### Evidence, drift and catch-up (`insights.py`)
+
+Three views over a resolved decision, computed from the same role view as the answer: only
+records the role may read, and only those stamped no later than the requested moment. Nothing
+here can see more than the answer itself saw.
+
+| View | What it computes | Why it matters |
+|---|---|---|
+| Evidence profile | Every claim that states a value for the decision, with a *standing* against the decision in force: `in_force`, `agrees`, `superseded`, `outdated` (repeats a replaced value), `unapproved`, `disputed` (conflict) or `unresolved` (nothing approved yet) | Shows what search would return and how little of it can be relied on: 40 of 240 value statements across the dataset |
+| Drift | Claims written after a value was replaced that still state it, or that push an unapproved value after the decision; with author and delay | Names who is probably working from the wrong answer. The UI turns it into a correction notice built only from ledger fields |
+| Catch-up | For every decision the role may open: the state at `since` and at `until`, the approvals in between, drift and new questions | Someone back from leave sees what changed and why, in one place |
+
+Standing is relative to the moment asked: on 7 August, the Friday 18:00 records *agree*; after the
+revision on 8 August, they are *outdated*. A project the role may not open has no evidence, no
+drift, and in catch-up is only counted (`not_visible`), never described.
+
 ### Web UI
 
 Static HTML, CSS and JavaScript shipped inside the package and served by the API at `/`. No
-frameworks, CDNs or build step, so the demo runs offline.
+frameworks, CDNs or build step; the fonts (Source Serif 4, IBM Plex Sans and Mono, SIL OFL) are
+bundled, so the demo runs offline. The visual language is a register: paper and ink, hairline
+rules, and colour only where it carries meaning (in force, replaced, never approved, outdated).
 
-- **Answer card:** status, approved value, decision time, rationale, cited sources, superseded
-  records, unapproved alternatives and outdated values with their records, open items, and
-  confidence with its reasons. Every record ID opens the record, subject to the viewer's access.
+- **Ruling:** the value in force, when and by which record, why, what it replaced, confirmations,
+  open items and confidence with its reasons. Every record ID opens the record, subject to the
+  viewer's access.
+- **What a search would have shown you:** the evidence profile as a strip of records, oldest
+  first. **Still in circulation:** drift as a table, with a generated correction notice.
+- **Catch up:** a window between two dates; each change opens the decision at that moment.
 - **Time travel:** each dated record is a marker in one of three lanes (decisions, noise,
   questions), labelled by act. Dragging the slider or clicking a marker re-resolves the ledger
   at that moment. Records after the cursor are dimmed.
