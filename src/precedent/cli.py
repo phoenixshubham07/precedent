@@ -224,6 +224,29 @@ def _cmd_ml_eval(args: argparse.Namespace) -> int:
     return 0
 
 
+def _cmd_ml_eval_verifier(args: argparse.Namespace) -> int:
+    from pathlib import Path
+
+    from precedent.ml.verify import Verifier
+    from precedent.ml.verify_eval import evaluate
+
+    corpus, ledger = _build(args.dataset)
+    report = evaluate(corpus, ledger, Verifier(args.model))
+    out = Path(args.out)
+    out.parent.mkdir(parents=True, exist_ok=True)
+    out.write_text(json.dumps(report, indent=2), encoding="utf-8")
+    print(f"{'probe':<18}{'HHEM alone':>14}{'HHEM + fact lock':>20}")
+    hhem, both = report["table"]["hhem_accepts"], report["table"]["combined_accepts"]
+    for label in hhem:
+        n = hhem[label]["n"]
+        print(
+            f"{label:<18}{hhem[label]['accepted']:>8}/{n:<5}"
+            f"{both[label]['accepted']:>14}/{n:<5}  accepted"
+        )
+    print(f"\nrows: {out}")
+    return 0
+
+
 def _cmd_ml_baseline(args: argparse.Namespace) -> int:
     from pathlib import Path
 
@@ -350,6 +373,14 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--split", default="test", choices=["validation", "test"])
     p.add_argument("--dataset")
     p.set_defaults(func=_cmd_ml_eval)
+
+    p = mlsub.add_parser(
+        "eval-verifier", help="faithful vs corrupted rewrites through the verifier"
+    )
+    p.add_argument("--model", default="models/hf/hhem-2.1-open")
+    p.add_argument("--out", default="runs/verifier/eval.json")
+    p.add_argument("--dataset")
+    p.set_defaults(func=_cmd_ml_eval_verifier)
 
     p = mlsub.add_parser("baseline", help="score a typical RAG pipeline against Precedent")
     p.add_argument("--dataset")

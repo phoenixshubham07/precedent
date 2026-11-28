@@ -111,6 +111,26 @@ On this deliberately hard set, the rules are confident for 11.6% of questions, s
 consulted for 88.4%. Plainly worded questions, like the practice queries, never invoke it.
 FLAN-T5-base inference takes about 2 s per question on the CPU, which is one reason for the gate.
 
+## Answer verifier (`precedent ml eval-verifier`)
+
+For each of the 40 answered comparison cases: faithful sentences restating the answer, and three
+corruptions inside an otherwise faithful rewrite: the approved value replaced by an unapproved or
+superseded one, a reason taken from another project, and an invented decision-maker.
+
+| Probe | HHEM-2.1 alone accepts | HHEM-2.1 + fact lock accepts |
+|---|---|---|
+| Faithful | 98/100 | 98/100 |
+| Invented decision-maker | 0/40 | 0/40 |
+| Invented reason | 0/40 | 0/40 |
+| Wrong value | 29/30 | **0/30** |
+
+HHEM catches invented content but not a wrong value that is *mentioned* in the evidence. The
+deterministic fact lock closes that gap without rejecting faithful sentences. End to end, Qwen3-4B
+rewrites of three practice answers were all verified, after two fixes found on the way: the model
+leaked its reasoning trace without an opening `<think>` tag (every such rewrite was rejected, as
+it should be), and it paraphrased values ("Tuesday at 10:00") until the prompt quoted the exact
+value and the fact lock ignored filler words.
+
 ## Red-team leak suite (`tests/test_redteam.py`)
 
 Secrets are derived from the data rather than hand-listed: all 134 restricted record IDs and the

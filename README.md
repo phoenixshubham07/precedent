@@ -136,6 +136,23 @@ The model is only consulted when the rules are unsure, and its output is grounde
 names must appear in the question. Details in
 [ADR 0008](docs/decisions/0008-models-under-real-constraints.md).
 
+**Plain English, verified.** Tick *Plain English (verified)* and a local LLM (Qwen3-4B) rewrites
+the cited answer. The rewrite is shown only if every sentence passes two checks: HHEM-2.1, a
+FLAN-T5-based hallucination detector loaded without running any model-repository code, and a
+deterministic **fact lock**. The fact lock exists because of this measurement:
+
+| Rewritten sentence | HHEM alone accepts | HHEM + fact lock accepts |
+|---|---|---|
+| Faithful | 98/100 | 98/100 |
+| Invented reason or decision-maker | 0/80 | 0/80 |
+| **Wrong value** (an unapproved or superseded value stated as current) | **29/30** | **0/30** |
+
+HHEM cannot tell a value *mentioned* in the evidence ("Friday 20:00 was not approved") from one
+*asserted*. The fact lock requires the approved value, and allows other values only where they
+are marked as not approved or replaced. Anything that fails, and the user sees the cited answer.
+
+![A typo'd question parsed by FLAN-T5, answered from the ledger, and rewritten in plain English with every sentence verified](docs/img/ui-verified-rewrite.png)
+
 ## Handover pack
 
 When someone leaves, `GET /api/v1/people/{id}/handover?role=` (and the **Handover** tab in the UI)

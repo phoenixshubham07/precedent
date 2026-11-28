@@ -146,3 +146,14 @@ def test_handover_view_respects_access(page):
         "document.querySelector('#handover')?.textContent.includes('Knowledge that leaves with them')"
     )
     assert "P005, P010, P015, P020" in page.text_content("#handover")
+
+
+def test_asked_answer_is_not_overwritten_by_background_refresh(page):
+    value_is(page, "Tuesday 10:00")
+    page.check("#rewrite")  # models are off in tests, so the rewrite is reported unavailable
+    page.fill("#question", "retry limit for Delta support")
+    page.click("#ask-form button")
+    page.wait_for_selector("#answer .verify.rejected")
+    page.wait_for_timeout(800)  # longer than the refresh debounce
+    assert page.is_visible("#answer .verify.rejected")
+    assert page.text_content("#answer .value") == "4 retries"
