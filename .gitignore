@@ -37,3 +37,6 @@ JURY_ONLY*
 
 # Trained model weights (reproducible with `precedent ml train-parser`)
 models/
+
+# Scratch outputs from local runs
+runs-*
