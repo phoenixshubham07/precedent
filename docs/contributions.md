@@ -7,9 +7,7 @@ model, tool and piece of reused code.
 
 | Member | Role | Main areas |
 |---|---|---|
-| _name_ | _role_ | _areas_ |
-| _name_ | _role_ | _areas_ |
-| _name_ | _role_ | _areas_ |
+| phoenixshubham07 | Sole developer | Everything: problem analysis, architecture, implementation, testing, documentation, demo |
 
 Commit history is the detailed record of who did what.
 

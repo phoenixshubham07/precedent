@@ -50,16 +50,28 @@ Hour estimates assume one person per lane and are only for planning.
 | 3.7 | Docs site (MkDocs Material) published to GitHub Pages by CD; changelog from Conventional Commits | 1 h | Site live |
 | 3.8 | Scale test: synthetic 10,000-component graph, latency recorded | 0.5 h | Number in evaluation.md |
 
-## Suggested lanes for four people
+## Build order (solo developer, decided 2026-11-28)
 
-| Lane | Items |
-|---|---|
-| Engine | 1.1 → 1.2 → 1.4 → 1.5 → 3.8 |
-| Interface | 1.3 → 1.6 → 2.7 → 3.5 |
-| ML | 2.1 → 2.2 → 2.3 |
-| Platform | 2.4 → 2.5 → 2.6 → 3.1 → 3.2 → 3.3 → 3.4 → 3.6 → 3.7 |
+One developer, with AI assistance, so the work runs as a single sequence. Each step is
+demo-able when it lands. The cut lines show what remains if time runs out there.
 
-With fewer people, merge lanes and drop Tier 3 first.
+| Step | Items | Why here |
+|---|---|---|
+| 1 | 1.1 rule engine, 1.2 benchmark | Secures benchmark and correctness marks |
+| 2 | 1.3 API, 1.4 what-if, 1.5 rollout order | Core functionality for Checkpoint 2 |
+| 3 | 1.6 web UI (static page + Cytoscape.js served by the API, no frontend build) | End-to-end demo |
+| **Cut line A** | | **Complete Tier 1 product** |
+| 4 | 2.1 probabilities, 2.2 test planning | ML depth on uncertainty |
+| 5 | 2.5 MCP server | Highest innovation per hour for the Docker panel |
+| 6 | 2.4 Docker twin, reduced: stop and contract-break faults, health polling; Jaeger if time allows | Headline verification demo |
+| 7 | 2.3 link prediction | ML depth on incomplete evidence |
+| **Cut line B** | | **Full innovation story** |
+| 8 | 3.6 CVE gate, 3.4 metrics | Under an hour together |
+| 9 | 2.7 explainer, 2.6 PR check | Stretch |
+| — | 3.1–3.3, 3.5, 3.7, 3.8 | Stretch; listed as the production path if not built |
+
+**Hardware constraint:** WSL is capped at 6 GB RAM to leave room for Windows. The twin must stay
+at about 10 small containers, and any local model must be small (sub-1B parameters).
 
 ## Submission checklist
 

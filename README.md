@@ -115,7 +115,8 @@ Scope, and what we deliberately do not build: [ADR 0004](docs/decisions/0004-pro
 ### Prerequisites
 
 - Python 3.11 or 3.12
-- Docker Desktop with Compose v2 (needed for the container build and, later, the Docker twin)
+- Docker Engine with Compose v2: Docker Desktop, or Docker Engine inside WSL 2 on Windows
+  (needed for the container build and the Docker twin)
 
 ### Run locally with Python
 

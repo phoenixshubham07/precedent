@@ -5,6 +5,17 @@ the reasoning, and anything learned. Newest entries first.
 
 ---
 
+## 2026-11-28: Solo build order; container verified locally
+
+- The team is one developer for this event. The roadmap's four parallel lanes are replaced by a
+  single ordered sequence with two cut lines ([roadmap.md](roadmap.md)).
+- Docker Engine 29.9 and Compose v5 run inside WSL (Ubuntu 26.04). The image builds, reaches
+  `healthy`, runs as the non-root `app` user, and serves `/health` and `/ready`. Image size is
+  408 MB.
+- WSL is capped at 6 GB RAM by design. The twin and any local model are sized to fit.
+
+---
+
 ## 2026-11-28: Scope expanded to product grade
 
 **Goal.** The product should look and behave as if a company shipped it, with credible
@@ -59,6 +70,5 @@ reference validation, API skeleton with liveness and readiness endpoints, CLI, m
 non-root Dockerfile with healthcheck, Compose file, CI and CD workflows, Dependabot, PR and issue
 templates, and this documentation set.
 
-**Environment note.** Docker is not yet installed on the main development laptop. CI builds and
-smoke-tests the container on GitHub's runners in the meantime. Docker Desktop is needed locally
-before milestone M4 (Docker twin) and for Docker Model Runner.
+**Environment note.** Docker was not found on the Windows side at first; it was later found
+running inside WSL (see the "Solo build order" entry above).
