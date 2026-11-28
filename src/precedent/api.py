@@ -14,7 +14,7 @@ from datetime import datetime
 from importlib import resources
 from typing import Annotated, Any, TypeVar
 
-from fastapi import APIRouter, Depends, FastAPI, Header, HTTPException
+from fastapi import APIRouter, Depends, FastAPI, Header, HTTPException, Query
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
@@ -25,6 +25,7 @@ from precedent.data import DatasetError
 from precedent.handover import UnknownPersonError, build_handover
 from precedent.insights import catch_up, drift, evidence_profile
 from precedent.ledger import DecisionState, Ledger, Status
+from precedent.search import search
 from precedent.serialize import (
     answer_dict,
     catch_up_dict,
@@ -32,6 +33,7 @@ from precedent.serialize import (
     evidence_dict,
     handover_dict,
     record_dict,
+    search_dict,
     state_dict,
 )
 
@@ -297,6 +299,21 @@ def project_events(project_id: str, role: Viewer) -> dict[str, Any]:
         "attributes": ledger.attributes.get(project_id, []),
         "events": events,
     }
+
+
+@v1.get("/search", tags=["knowledge"])
+def search_records(
+    role: Viewer,
+    q: Annotated[str, Query(min_length=1, max_length=500)],
+    as_of: datetime | None = None,
+    limit: Annotated[int, Query(ge=1, le=50)] = 10,
+) -> dict[str, Any]:
+    """Keyword search over the records `role` may read, as of a moment. Every hit carries its
+    standing against the decision in force, and the decisions the hits are about are
+    returned with them."""
+    corpus, ledger = _view(role)
+    result = _guard(lambda: search(ledger, q, role, as_of or datetime.now(), limit))
+    return search_dict(result, corpus)
 
 
 @v1.get("/span", tags=["knowledge"])

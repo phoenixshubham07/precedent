@@ -42,6 +42,7 @@ def test_no_tool_accepts_a_role():
         "get_record",
         "handover_pack",
         "catch_up_since",
+        "search_records",
     }
     for t in tools:
         assert "role" not in json.dumps(t.input_schema).lower(), t.name
@@ -109,3 +110,11 @@ def test_agent_catch_up_and_drift(monkeypatch):
     assert state["evidence"]["reliable"] == 2 and state["drift"][0]["record_id"] == "M010"
     bad = call("catch_up_since", "Staff", monkeypatch, since="2026-08-12", until="2026-08-01")
     assert "error" in bad
+
+
+def test_agent_search_is_labelled_and_scoped(monkeypatch):
+    out = call("search_records", "Staff", monkeypatch, query="friday 20:00 atlas checkout")
+    assert out["viewed_as"] == "Staff" and out["decisions"][0]["value"] == "Tuesday 10:00"
+    assert {h["standing"] for h in out["hits"]} >= {"unapproved"}
+    staff = call("search_records", "Staff", monkeypatch, query="ember mobile support coverage")
+    assert all(h["project_id"] != "P005" for h in staff["hits"])

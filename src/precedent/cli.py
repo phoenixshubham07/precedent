@@ -53,6 +53,26 @@ def _cmd_ask(args: argparse.Namespace) -> int:
     return 0
 
 
+def _cmd_search(args: argparse.Namespace) -> int:
+    from precedent.search import search
+    from precedent.serialize import search_dict
+
+    corpus, ledger = _build(args.dataset)
+    as_of = parse_timestamp(args.as_of, "as_of") if args.as_of else datetime.now()
+    result = search(ledger, args.query, args.role, as_of, args.limit)
+    if args.json:
+        print(json.dumps(search_dict(result, corpus), indent=2))
+        return 0
+    for d in result.decisions:
+        value = d.current.value if d.current else d.status.value
+        print(f"Decision in force, {d.project_name} {d.attribute}: {value}")
+    for h in result.hits:
+        label = h.standing.value if h.standing else "context"
+        print(f"  {h.record.record_id:<5} {label:<11} {h.record.text[:90]}")
+    print(f"{result.reliable} of {len(result.hits)} hits can be relied on.")
+    return 0
+
+
 def _cmd_catchup(args: argparse.Namespace) -> int:
     from precedent.insights import catch_up
     from precedent.serialize import catch_up_dict
@@ -331,6 +351,15 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--json", action="store_true")
     p.add_argument("--no-model", action="store_true", help="parse with rules only")
     p.set_defaults(func=_cmd_ask)
+
+    p = sub.add_parser("search", help="keyword search, each hit labelled with its standing")
+    p.add_argument("query")
+    p.add_argument("--role", required=True, help="viewer role, e.g. Staff, Manager, External")
+    p.add_argument("--as-of", help="ISO timestamp; default: now")
+    p.add_argument("--limit", type=int, default=10)
+    p.add_argument("--dataset")
+    p.add_argument("--json", action="store_true")
+    p.set_defaults(func=_cmd_search)
 
     p = sub.add_parser("catchup", help="what changed in visible decisions since a moment")
     p.add_argument("--since", required=True, help="ISO timestamp, e.g. 2026-08-07")

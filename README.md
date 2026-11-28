@@ -24,7 +24,7 @@ synthetic.
 > evidence profile, drift, catch-up, handover pack, verified plain-English rewriting, PostgreSQL
 > with row-level security, web UI, CLI, API and MCP server. 900/900 on an independent
 > metadata-derived suite, 0 leaks in the red-team suite on both backends, browser tests for the
-> UI, CI on every push. Not built: hybrid retrieval for open-ended questions and a learned act
+> UI, CI on every push. Not built: dense retrieval (search is keyword-only) and a learned act
 > classifier ([roadmap](docs/roadmap.md)).
 
 ## Example
@@ -75,8 +75,18 @@ contradicting it. Each entry opens the decision at that moment.
 
 ![Changes between 7 and 12 August as seen by Staff: one changed decision, two new ones, four projects not visible](docs/img/ui-catch-up.png)
 
-The same views are available to agents (MCP tools `decision_state`, `catch_up_since`), on the
-command line (`precedent catchup --since 2026-08-07 --role Staff`) and in the API.
+**Honest search.** When a question is not about one decision, or someone simply wants to search,
+Precedent searches the records they may read and labels every hit: in force, agrees, replaced
+decision, outdated, never approved. Search "friday 20:00 atlas checkout" and 12 records match; 1
+can be relied on, and the decision in force is shown above them. The index is built per request
+from the role's own records, so scores carry nothing from restricted ones (a test proves Staff's
+results are identical with restricted records deleted).
+
+![Search results for friday 20:00 atlas checkout: twelve hits, each labelled never approved, agrees, outdated or replaced decision, under the decision in force](docs/img/ui-search.png)
+
+The same views are available to agents (MCP tools `decision_state`, `catch_up_since`,
+`search_records`), on the command line (`precedent catchup --since 2026-08-07 --role Staff`,
+`precedent search "friday 20:00" --role Staff`) and in the API.
 
 ## How it works
 
@@ -241,6 +251,7 @@ docker run -i --rm -e PRECEDENT_MCP_ROLE=Staff ghcr.io/phoenixshubham07/netrunne
 | `GET /api/v1/projects?role=` | Projects; decision topics only for projects the role may open |
 | `GET /api/v1/projects/{id}/state?role=&as_of=` | Full resolved decision state, evidence profile and drift |
 | `GET /api/v1/changes?role=&since=&until=` | Catch-up: what changed in every visible decision between two moments |
+| `GET /api/v1/search?role=&q=&as_of=&limit=` | Keyword search over the role's records; each hit labelled with its standing |
 | `GET /api/v1/span?role=` | First and last timestamp among the records the role may read |
 | `GET /api/v1/records/{id}?role=` | One source record, only if the role may read it; hidden and missing records look the same |
 | `GET /health`, `/ready`, `/version` | Operations |
@@ -293,8 +304,8 @@ That work is preserved at git tag `ps04-final`.
   requests whose claimed role differs. In production the token would come from the company's
   identity provider.
 - The dataset is synthetic with deterministic patterns. Rule-based classification is exact on it;
-  real organizational text would need a learned act classifier and retrieval for open-ended
-  questions, which are not built yet.
+  real organizational text would need a learned act classifier and dense retrieval next to the
+  keyword search, which are not built yet.
 - Drift says a record disagreed with the decision after it was made. It cannot tell whether the
   author had seen the decision; it is a prompt to check, not an accusation.
 

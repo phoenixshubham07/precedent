@@ -38,6 +38,16 @@ def main(base: str, out: Path, rewrite: bool = True) -> None:
         page.locator("#evidence-card").screenshot(path=str(out / "ui-evidence.png"))
         page.locator("#drift-card").screenshot(path=str(out / "ui-drift.png"))
 
+        tall = browser.new_page(viewport={"width": WIDTH, "height": 2200})
+        tall.goto(base)
+        value_is(tall, "Tuesday 10:00")
+        tall.fill("#question", "friday 20:00 atlas checkout")
+        tall.click("#search-btn")
+        tall.wait_for_selector("#answer .hits .hit")
+        tall.wait_for_timeout(300)
+        tall.locator("#answer").screenshot(path=str(out / "ui-search.png"))
+        tall.close()
+
         page.click('.marker[aria-label^="D001"]')
         page.wait_for_function(
             "document.querySelector('#answer .badge')?.textContent === 'No decision yet'"
