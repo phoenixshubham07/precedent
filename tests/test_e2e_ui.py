@@ -103,7 +103,7 @@ def test_restricted_project_by_role(page):
 def test_free_text_question_with_typo_and_record_dialog(page):
     value_is(page, "Tuesday 10:00")
     page.fill("#question", "whats the retention period for becon analytics and why")
-    page.click("#ask-form button")
+    page.click("#ask-form button[type=submit]")
     value_is(page, "90 days")
     page.click("#answer .chip.primary >> nth=0")
     page.wait_for_selector("dialog[open] .record-text")
@@ -152,7 +152,7 @@ def test_asked_answer_is_not_overwritten_by_background_refresh(page):
     value_is(page, "Tuesday 10:00")
     page.check("#rewrite")  # models are off in tests, so the rewrite is reported unavailable
     page.fill("#question", "retry limit for Delta support")
-    page.click("#ask-form button")
+    page.click("#ask-form button[type=submit]")
     page.wait_for_selector("#answer .verify.rejected")
     page.wait_for_timeout(800)  # longer than the refresh debounce
     assert page.is_visible("#answer .verify.rejected")
@@ -238,3 +238,25 @@ def test_phone_width_has_no_horizontal_scroll(base_url):
         if "Executable doesn't exist" in str(exc):
             pytest.skip("Playwright Chromium not installed")
         raise
+
+
+def test_search_labels_every_hit(page):
+    value_is(page, "Tuesday 10:00")
+    page.fill("#question", "friday 20:00 atlas checkout")
+    page.click("#search-btn")
+    page.wait_for_selector("#answer .hits .hit")
+    assert page.text_content("#answer .in-force b") == "Tuesday 10:00"
+    labels = page.locator("#answer .hit-label").all_text_contents()
+    assert "Never approved" in labels and len(labels) > 1
+    assert page.is_hidden("#evidence-card") and page.is_hidden("#drift-card")
+    page.click("#answer .in-force button.link")
+    value_is(page, "Tuesday 10:00")
+    page.wait_for_selector("#evidence-card:not([hidden])")
+
+
+def test_unanswerable_question_falls_back_to_search(page):
+    value_is(page, "Tuesday 10:00")
+    page.fill("#question", "who keeps pushing friday 20:00?")
+    page.click("#ask-form button[type=submit]")
+    page.wait_for_selector("#answer .hits .hit")
+    assert "Closest records you may read" in page.text_content("#answer .search .lead")

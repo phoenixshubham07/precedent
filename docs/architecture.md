@@ -88,10 +88,11 @@ flowchart LR
 | PostgreSQL + pgvector + row-level security (`db/`), backend switch (`backend.py`) | Built; fails closed; matches in-memory on 900/900 |
 | Web UI (`web/`): ruling, evidence, drift, time travel, catch-up, handover | Built; browser-tested, including phone width |
 | Evidence profile, drift, catch-up (`insights.py`) | Built; API, UI, CLI and MCP; covered by the red-team suite |
+| Honest search (`search.py`): BM25 inside the access boundary, every hit labelled | Built; API, UI, CLI and MCP; red-team covered; no score leakage (tested) |
 | Fine-tuned FLAN-T5 question parser (`ml/parser_*`) | Built; 99.1% all-slot accuracy on held-out phrasing and projects |
 | Naive-RAG baseline (`ml/baseline.py`) | Built; see evaluation |
 | Verified rewriting (`ml/verify.py`): Qwen3-4B + HHEM-2.1 + fact lock | Built; see evaluation |
-| Hybrid retrieval, learned act classifier | Planned |
+| Dense retrieval, learned act classifier | Planned |
 | Handover pack (`handover.py`), API and UI tab | Built |
 | MCP server (`mcp_server.py`), role fixed at startup | Built; tested in-process and over stdio |
 | Red-team leak suite (`tests/test_redteam.py`) | Built; runs in CI on both backends |
@@ -205,6 +206,16 @@ here can see more than the answer itself saw.
 Standing is relative to the moment asked: on 7 August, the Friday 18:00 records *agree*; after the
 revision on 8 August, they are *outdated*. A project the role may not open has no evidence, no
 drift, and in catch-up is only counted (`not_visible`), never described.
+
+### Honest search (`search.py`)
+
+Okapi BM25 over project name, title and text. The index is built per request from the records
+the role may read that existed at `as_of`, so document frequencies, and therefore scores, never
+include restricted records; a test compares Staff's results with and without restricted records
+in the corpus and requires them to be identical. For each project the hits belong to, the ledger
+resolves every topic, and each hit takes its standing from that topic's evidence profile. The
+response lists the decisions in force next to the hits, so the answer is always one glance away
+from the noise. The UI falls back to search when a question is not about one decision.
 
 ### Web UI
 

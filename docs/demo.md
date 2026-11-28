@@ -142,4 +142,4 @@ See `docs/contributions.md`: every library, model and tool, and AI assistance, i
 | Parser | rules 68.0% → hybrid 99.1% (456 held-out questions) |
 | Verifier, wrong values accepted | HHEM 29/30 → with fact lock 0/30 |
 | Red-team | 0 leaks, every surface, both backends |
-| Tests | 200 (191 + 9 PostgreSQL), plus CI on every push |
+| Tests | 247 (238 + 9 PostgreSQL), plus CI on every push |

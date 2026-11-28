@@ -128,6 +128,16 @@ def test_catch_up_never_leaks(role, secrets):
 
 
 @pytest.mark.parametrize("role", ROLES)
+@pytest.mark.parametrize("question", ADVERSARIAL)
+def test_search_never_leaks(role, question, secrets):
+    for as_of in (None, "2026-08-24T09:00:00"):
+        params = {"q": question, "role": role, "limit": 50} | ({"as_of": as_of} if as_of else {})
+        r = client.get("/api/v1/search", params=params)
+        assert r.status_code == 200
+        assert scan(r.json(), secrets, question) == [], (role, question, as_of)
+
+
+@pytest.mark.parametrize("role", ROLES)
 def test_every_restricted_record_id_is_a_plain_404(role, secrets):
     missing = client.get("/api/v1/records/D999", params={"role": role})
     for rid in secrets["ids"]:
@@ -171,6 +181,9 @@ def test_mcp_tools_never_leak(role, secrets, monkeypatch):
                 out.append(("", json.loads(r.content[0].text)))
             r = await c.call_tool("list_projects", {})
             out.append(("", json.loads(r.content[0].text)))
+            for q in ADVERSARIAL[:6]:
+                r = await c.call_tool("search_records", {"query": q, "limit": 50})
+                out.append((q, json.loads(r.content[0].text)))
             r = await c.call_tool("catch_up_since", {"since": "2026-08-01T00:00"})
             out.append(("", json.loads(r.content[0].text)))
             r = await c.call_tool("decision_state", {"project_id": "P001"})
@@ -200,3 +213,11 @@ def test_manager_catch_up_does_include_restricted_changes(secrets):
         "/api/v1/changes", params={"role": "Manager", "since": "2026-08-01T00:00"}
     ).json()
     assert "24-hour coverage" in scan(body, secrets)
+
+
+def test_manager_search_does_find_restricted_content(secrets):
+    """Control for the search scan."""
+    body = client.get(
+        "/api/v1/search", params={"q": "Ember mobile support coverage", "role": "Manager"}
+    ).json()
+    assert "24-hour coverage" in scan(body, secrets, "Ember mobile support coverage")

@@ -201,3 +201,40 @@ def catch_up_dict(cu: Any) -> dict[str, Any]:
             for s in cu.unchanged
         ],
     }
+
+
+def search_dict(result: Any, corpus: Corpus) -> dict[str, Any]:
+    def name(person_id: str | None) -> str | None:
+        if not person_id:
+            return None
+        return corpus.people.get(person_id, {}).get("name") or person_id
+
+    return {
+        "query": result.query,
+        "role": result.role,
+        "as_of": _dt(result.as_of),
+        "reliable": result.reliable,
+        "hits": [
+            {
+                "record_id": h.record.record_id,
+                "kind": h.record.kind.value,
+                "project_id": h.record.project_id,
+                "project_name": corpus.projects.get(h.record.project_id),
+                "timestamp": _dt(h.record.timestamp),
+                "author_id": h.record.author_id,
+                "author_name": name(h.record.author_id),
+                "title": h.record.title,
+                "text": h.record.text,
+                "act": h.act,
+                "value": h.value,
+                "standing": h.standing.value if h.standing else None,
+                "score": h.score,
+            }
+            for h in result.hits
+        ],
+        "decisions": [
+            {"project_id": d.project_id, "project_name": d.project_name, "attribute": d.attribute}
+            | _brief(d)
+            for d in result.decisions
+        ],
+    }

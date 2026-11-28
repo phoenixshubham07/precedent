@@ -37,5 +37,8 @@ replaced and unapproved values). No language model writes it.
   says "may be working from the old answer", and the README lists this limitation.
 - New surfaces are new leak paths, so the red-team suite scans `/state` (all projects), `/changes`
   (several windows), `/span` and the MCP tools, on both backends, with a Manager control.
+- Search reuses the same standings: every hit is labelled, and the decisions in force are
+  returned with the hits. The keyword index is built per request from the role's records, so
+  term statistics cannot leak restricted content.
 - Standing labels are a public contract (`in_force`, `agrees`, `superseded`, `outdated`,
   `unapproved`, `disputed`, `unresolved`); a test pins them.

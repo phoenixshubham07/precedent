@@ -4,6 +4,24 @@ A dated record of what was done and why. Newest entries first.
 
 ---
 
+## 2026-11-28: Honest search
+
+Questions that are not about a single decision used to end in "not understood". Now they fall back
+to keyword search (and the UI has a "Search records" button), where every hit carries its
+standing against the decision in force. BM25 moved from the RAG baseline into `search.py`, with
+the baseline's tie-breaking kept so its published numbers still reproduce.
+
+**Leak by statistics, prevented.** A shared index would compute document frequencies over every
+record, so a Staff user's scores would shift depending on what restricted records contain. The
+index is built per request from the role's own records; `test_scores_reveal_nothing_about_restricted_records`
+deletes all restricted records and requires identical hits and scores.
+
+**Found while testing.** Hit rows reused the evidence tiles' `st-*` classes and inherited their
+hatched backgrounds; they now have their own. Two browser tests clicked the first button in the
+ask form, which became "Search records"; they now click the submit button.
+
+---
+
 ## 2026-11-28: Evidence, drift, catch-up, and a redesigned UI
 
 **Why.** The answer alone undersells the problem. Measured across the dataset: 240 records state

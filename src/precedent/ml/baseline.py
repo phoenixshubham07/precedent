@@ -18,11 +18,8 @@ projects asked by roles that may not open them.
 from __future__ import annotations
 
 import json
-import math
-import re
 import time
 import urllib.request
-from collections import Counter
 from dataclasses import asdict, dataclass, field
 from datetime import datetime, timedelta
 from typing import Any
@@ -30,43 +27,8 @@ from typing import Any
 from precedent.answer import ask
 from precedent.corpus import Corpus, Kind
 from precedent.ledger import Ledger, Status
-
-TOKEN = re.compile(r"[a-z0-9]+")
-
-
-def _tokens(text: str) -> list[str]:
-    return TOKEN.findall(text.casefold())
-
-
-class BM25:
-    """Okapi BM25 over record texts (title + body)."""
-
-    def __init__(self, docs: dict[str, str], k1: float = 1.5, b: float = 0.75) -> None:
-        self.ids = list(docs)
-        self.tf = [Counter(_tokens(docs[i])) for i in self.ids]
-        self.len = [sum(t.values()) for t in self.tf]
-        self.avg = sum(self.len) / max(1, len(self.len))
-        df: Counter[str] = Counter()
-        for t in self.tf:
-            df.update(t.keys())
-        n = len(self.ids)
-        self.idf = {w: math.log(1 + (n - d + 0.5) / (d + 0.5)) for w, d in df.items()}
-        self.k1, self.b = k1, b
-
-    def search(self, query: str, k: int = 5) -> list[str]:
-        q = _tokens(query)
-        scores = []
-        for i, tf in enumerate(self.tf):
-            s = 0.0
-            for w in q:
-                f = tf.get(w, 0)
-                if f:
-                    norm = f + self.k1 * (1 - self.b + self.b * self.len[i] / self.avg)
-                    s += self.idf.get(w, 0.0) * f * (self.k1 + 1) / norm
-            scores.append((s, self.ids[i]))
-        scores.sort(reverse=True)
-        return [rid for s, rid in scores[:k] if s > 0]
-
+from precedent.search import BM25
+from precedent.search import tokens as _tokens
 
 ANSWER_SCHEMA = {
     "type": "object",

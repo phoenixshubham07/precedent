@@ -28,6 +28,7 @@ from precedent.answer import ask
 from precedent.data import parse_timestamp
 from precedent.handover import UnknownPersonError, build_handover
 from precedent.insights import catch_up, drift, evidence_profile
+from precedent.search import search
 from precedent.serialize import (
     answer_dict,
     catch_up_dict,
@@ -35,6 +36,7 @@ from precedent.serialize import (
     evidence_dict,
     handover_dict,
     record_dict,
+    search_dict,
     state_dict,
 )
 
@@ -122,6 +124,18 @@ def catch_up_since(since: str, until: str | None = None) -> dict[str, Any]:
     if end < start:
         return {"viewed_as": role, "error": "`until` must not be earlier than `since`"}
     return {"viewed_as": role, **catch_up_dict(catch_up(ledger, role, start, end))}
+
+
+@mcp.tool()
+def search_records(query: str, as_of: str | None = None, limit: int = 10) -> dict[str, Any]:
+    """Keyword search over the records this agent may read. Each hit is labelled with its
+    standing against the decision in force (in_force, agrees, superseded, outdated,
+    unapproved, ...); rely only on in_force and agrees. The decisions the hits are about are
+    included."""
+    role = agent_role()
+    corpus, ledger = service.backend().view(role)
+    result = search(ledger, query, role, _as_of(as_of), max(1, min(limit, 50)))
+    return {"viewed_as": role, **search_dict(result, corpus)}
 
 
 @mcp.tool()

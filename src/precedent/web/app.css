@@ -255,6 +255,26 @@ button.link:hover { text-decoration-color: var(--ink); }
 .ev-legend li { display: inline-flex; gap: 7px; align-items: center; }
 .ev-legend b { font-family: var(--mono); font-weight: 500; }
 
+/* ------------------------------------------------------------ honest search */
+
+.search { margin-top: 18px; }
+.in-force { list-style: none; padding: 10px 0; margin: 0 0 6px; border-top: 1px solid var(--ink); border-bottom: 1px solid var(--rule); display: flex; flex-direction: column; gap: 6px; }
+.in-force li { display: flex; gap: 10px; align-items: baseline; flex-wrap: wrap; }
+.in-force b { font-family: var(--serif); font-size: 19px; color: var(--force); }
+.hits { list-style: none; padding: 0; margin: 0; }
+.hit { display: grid; grid-template-columns: 128px 1fr; gap: 14px; padding: 12px 0; border-bottom: 1px solid var(--rule); }
+.hit-label { font-size: 11px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; padding-top: 3px; color: var(--muted); }
+.hit-label.h-in_force, .hit-label.h-agrees { color: var(--force); }
+.hit-label.h-superseded, .hit-label.h-disputed { color: var(--replaced); }
+.hit-label.h-unapproved { color: var(--unapproved); }
+.hit-label.h-outdated { color: var(--outdated); }
+.hit-meta { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; font-size: 12.5px; color: var(--muted); }
+.hit-value { font-family: var(--serif); font-size: 18px; font-weight: 600; margin-top: 4px; }
+.hit.h-outdated .hit-value, .hit.h-superseded .hit-value { text-decoration: line-through; color: var(--muted); }
+.hit.h-unapproved .hit-value { color: var(--unapproved); }
+.hit.h-in_force .hit-value, .hit.h-agrees .hit-value { color: var(--force); }
+.hit-text { font-family: var(--serif); font-size: 15px; color: var(--ink-2); margin-top: 2px; }
+
 /* ------------------------------------------------------------ drift */
 
 .lead { font-family: var(--serif); font-size: 18px; line-height: 1.45; margin-bottom: 14px; max-width: 60ch; }
@@ -395,6 +415,7 @@ dl.kv dd { margin: 0; font-family: var(--mono); }
   .facts dt { border-bottom: 0; padding-bottom: 0; }
   .ev-lead { grid-template-columns: 1fr; gap: 6px; }
   .cu-entry { grid-template-columns: 1fr; gap: 4px; }
+  .hit { grid-template-columns: 1fr; gap: 2px; }
   .cu-when { flex-direction: row; gap: 8px; }
   details.unchanged ul { columns: 1; }
   .mini + .mini { padding-left: 0; border-left: 0; }

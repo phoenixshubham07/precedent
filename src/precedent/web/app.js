@@ -34,6 +34,15 @@ const STANDING = {
   unresolved: { label: "Nothing approved to compare with", newest: "is not an approval" },
 };
 const STANDING_ORDER = ["in_force", "agrees", "superseded", "outdated", "unapproved", "disputed", "unresolved"];
+const HIT_LABEL = {
+  in_force: "In force",
+  agrees: "Agrees",
+  superseded: "Replaced decision",
+  outdated: "Outdated",
+  unapproved: "Never approved",
+  disputed: "Disputed",
+  unresolved: "Not decided yet",
+};
 const CHANGE_LABEL = {
   decided: "New decision",
   changed: "Changed",
@@ -553,14 +562,75 @@ async function onAsk(event) {
       ui.pinned = true;
       renderAnswer(res.state, res.answer, res.rewrite);
     } else {
+      // Not a question about one decision: fall back to honest search over the same words.
       hideInsights();
       renderAnswer({ status: res.status }, res.answer);
+      await runSearch(question, { fallback: true });
     }
   } catch (err) {
     showError($("#answer"), err);
   } finally {
     button.disabled = false;
   }
+}
+
+// ---------------------------------------------------------------- honest search
+
+let latestSearch = 0;
+
+async function runSearch(text, { fallback = false } = {}) {
+  const q = (text ?? $("#question").value).trim();
+  if (!q) return;
+  const seq = ++latestSearch;
+  try {
+    const r = await api(`/api/v1/search?${query({ q, role: ui.role, as_of: ui.asOf, limit: 12 })}`);
+    if (seq !== latestSearch) return;
+    ui.pinned = true;  // keep results on screen until project, role or time changes
+    renderSearch(r, fallback);
+  } catch (err) {
+    if (seq === latestSearch) showError($("#answer"), err);
+  }
+}
+
+function hitRow(h) {
+  const label = h.standing ? HIT_LABEL[h.standing] : "Context";
+  return el("li", { class: `hit h-${h.standing || "none"}` },
+    el("span", { class: `hit-label h-${h.standing || "none"}` }, label),
+    el("div", { class: "hit-main" },
+      el("p", { class: "hit-meta" }, chip(h.record_id), `${h.kind} · ${h.project_name} · ${when(h.timestamp)}${h.author_name ? " · " + h.author_name : ""}`),
+      h.value ? el("p", { class: "hit-value" }, h.value) : null,
+      el("p", { class: "hit-text" }, h.text)));
+}
+
+function renderSearch(r, fallback) {
+  hideInsights();
+  const target = $("#answer");
+  target.classList.add("dim");
+  const parts = fallback ? [...target.children] : [];
+  if (!fallback) {
+    parts.push(el("div", { class: "ruling-head" },
+      el("p", { class: "eyebrow meta" }, `Search · ${r.query}`),
+      el("p", { class: "context" }, `as of ${when(r.as_of)} · reading as ${r.role}`)));
+  }
+  const box = el("section", { class: "search" });
+  if (!r.hits.length) {
+    box.append(el("p", { class: "lead" }, `No record you may read matches “${r.query}”.`));
+  } else {
+    box.append(el("p", { class: "lead" },
+      fallback ? "Closest records you may read. " : "",
+      `${plural(r.hits.length, "record matches", "records match")}; `,
+      el("b", {}, `${r.reliable} can be relied on`), "."));
+    if (r.decisions.length) {
+      box.append(el("ul", { class: "in-force" }, ...r.decisions.map((d) => el("li", {},
+        el("span", { class: "eyebrow" }, `${d.project_name} · ${d.attribute}`),
+        d.value ? el("b", {}, d.value) : el("span", { class: "reasons" }, STATUS_LABEL[d.status] || d.status),
+        d.record_id ? chip(d.record_id, "primary") : null,
+        el("button", { type: "button", class: "link", onclick: () => { ui.pinned = false; selectProject(d.project_id, { keepTime: true }); } }, "Open decision")))));
+    }
+    box.append(el("ol", { class: "hits" }, ...r.hits.map(hitRow)));
+  }
+  parts.push(box);
+  target.replaceChildren(...parts);
 }
 
 // ---------------------------------------------------------------- catch up
@@ -745,6 +815,7 @@ document.addEventListener("DOMContentLoaded", async () => {
   $("#asof").addEventListener("change", (e) => setAsOf(e.target.value));
   $("#asof-now").addEventListener("click", () => setAsOf(""));
   $("#ask-form").addEventListener("submit", onAsk);
+  $("#search-btn").addEventListener("click", () => runSearch());
   for (const v of ["decisions", "catchup", "handover"]) $(`#tab-${v}`).addEventListener("click", () => setView(v));
   $("#since").addEventListener("change", (e) => { ui.since = e.target.value; loadCatchUp(); });
   $("#back").addEventListener("change", (e) => { ui.back = e.target.value; loadCatchUp(); });
