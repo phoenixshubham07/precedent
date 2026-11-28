@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "precedent"
-version = "0.2.0"
+version = "1.0.0"
 description = "Organizational memory that knows what was decided, when, why, and who may know it."
 readme = "README.md"
 requires-python = ">=3.11"

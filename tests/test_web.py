@@ -11,11 +11,20 @@ def test_ui_is_served_without_external_assets():
     page = client.get("/")
     assert page.status_code == 200
     assert "<title>Precedent</title>" in page.text
-    for asset in ("/app.js", "/app.css"):
+    for asset in ("/app.js", "/app.css", "/deck.html"):
         assert client.get(asset).status_code == 200
     # The demo must work offline: no CDN or remote resources.
-    for text in (page.text, client.get("/app.js").text, client.get("/app.css").text):
+    pages = ("/", "/app.js", "/app.css", "/deck.html")
+    for text in (client.get(path).text for path in pages):
         assert "http://" not in text and "https://" not in text
+
+
+def test_deck_has_five_slides_built_from_measured_numbers():
+    deck = client.get("/deck.html").text
+    assert deck.count('class="slide') == 5
+    for number in ("200 / 240", "20 / 20", "99.1%", "900 / 900", "0 leaks"):
+        assert number in deck, number
+    assert "innerHTML" not in deck
 
 
 def test_bundled_fonts_are_served_with_their_licences():
