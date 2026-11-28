@@ -43,7 +43,15 @@ def train(
     batch_size: int = 16,
     lr: float = 3e-4,
     seed: int = 42,
+    train_file: str = "parser_train.jsonl",
+    val_file: str = "parser_validation.jsonl",
+    prefix: str = PREFIX,
+    max_source: int = 0,
 ) -> dict[str, Any]:
+    """Fine-tune a seq2seq model on `Example` rows (source -> target) and keep the checkpoint
+    with the best exact match on the validation split. Shared by the question parser and the
+    act classifier; `prefix` and `max_source` select the task."""
+    max_source = max_source or MAX_SOURCE
     torch = _torch()
     from transformers import AutoModelForSeq2SeqLM, AutoTokenizer
 
@@ -53,8 +61,8 @@ def train(
     tok = AutoTokenizer.from_pretrained(base_model)
     model = AutoModelForSeq2SeqLM.from_pretrained(base_model).to(device)
 
-    train_rows = load_split(data_dir / "parser_train.jsonl")
-    val_rows = load_split(data_dir / "parser_validation.jsonl")
+    train_rows = load_split(data_dir / train_file)
+    val_rows = load_split(data_dir / val_file)
     opt = torch.optim.AdamW(model.parameters(), lr=lr, weight_decay=0.01)
     steps = epochs * ((len(train_rows) + batch_size - 1) // batch_size)
     sched = torch.optim.lr_scheduler.LambdaLR(opt, lambda s: max(0.0, 1 - s / steps))
@@ -69,8 +77,8 @@ def train(
         for i in range(0, len(train_rows), batch_size):
             batch = train_rows[i : i + batch_size]
             enc = tok(
-                [PREFIX + b.source for b in batch],
-                max_length=MAX_SOURCE,
+                [prefix + b.source for b in batch],
+                max_length=max_source,
                 truncation=True,
                 padding=True,
                 return_tensors="pt",
@@ -91,7 +99,9 @@ def train(
             sched.step()
             opt.zero_grad(set_to_none=True)
             total += loss.item() * len(batch)
-        preds = generate(model, tok, [r.source for r in val_rows], device)
+        preds = generate(
+            model, tok, [r.source for r in val_rows], device, prefix=prefix, max_source=max_source
+        )
         exact = sum(p == r.target for p, r in zip(preds, val_rows, strict=True)) / len(val_rows)
         history.append({"epoch": epoch, "train_loss": total / len(train_rows), "val_exact": exact})
         if exact > best:
@@ -117,7 +127,13 @@ def train(
 
 
 def generate(
-    model: Any, tok: Any, questions: list[str], device: str, batch_size: int = 64
+    model: Any,
+    tok: Any,
+    questions: list[str],
+    device: str,
+    batch_size: int = 64,
+    prefix: str = PREFIX,
+    max_source: int = 0,
 ) -> list[str]:
     torch = _torch()
     model.eval()
@@ -125,8 +141,8 @@ def generate(
     with torch.no_grad():
         for i in range(0, len(questions), batch_size):
             enc = tok(
-                [PREFIX + q for q in questions[i : i + batch_size]],
-                max_length=MAX_SOURCE,
+                [prefix + q for q in questions[i : i + batch_size]],
+                max_length=max_source or MAX_SOURCE,
                 truncation=True,
                 padding=True,
                 return_tensors="pt",

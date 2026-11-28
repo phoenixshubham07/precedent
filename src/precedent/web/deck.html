@@ -87,6 +87,7 @@
             <tr><td>Historical answers (20)</td><td class="bad">4 · typical RAG</td><td class="good">20</td></tr>
             <tr><td>Restricted questions leaked (8)</td><td class="bad">8 · even with role in prompt</td><td class="good">0</td></tr>
             <tr><td>Unseen phrasing, held-out projects (456)</td><td>68.0% · rules</td><td class="good">99.1% · rules + FLAN-T5</td></tr>
+            <tr><td>Acts read on rewritten records, held-out projects (143)</td><td class="bad">12.6% · rules</td><td class="good">99.3% · rules + FLAN-T5</td></tr>
             <tr><td>Wrong values accepted by the verifier (30)</td><td class="bad">29 · HHEM-2.1 alone</td><td class="good">0 · + fact lock</td></tr>
             <tr><td>Independent metadata suite</td><td></td><td class="good">900 / 900</td></tr>
             <tr><td>Red-team attacks, every surface, both backends</td><td></td><td class="good">0 leaks</td></tr>
@@ -97,7 +98,7 @@
       <section class="slide" aria-label="Next">
         <p class="kicker">Built, and next</p>
         <h2>Shipped as a product: API, UI, CLI, MCP server, signed role tokens, container image, CI/CD on every push.</h2>
-        <p class="big">Next: dense retrieval beside keyword search, a learned act classifier for messy real text, an identity provider for tokens, a faster parser runtime.</p>
+        <p class="big">Next: real records labelled by people to check the act classifier, dense retrieval beside keyword search, an identity provider for tokens, a faster parser runtime.</p>
       </section>
     </div>
     <footer class="foot">

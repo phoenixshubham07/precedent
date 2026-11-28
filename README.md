@@ -24,8 +24,8 @@ synthetic.
 > evidence profile, drift, catch-up, handover pack, verified plain-English rewriting, PostgreSQL
 > with row-level security, web UI, CLI, API and MCP server. 900/900 on an independent
 > metadata-derived suite, 0 leaks in the red-team suite on both backends, browser tests for the
-> UI, CI on every push. Not built: dense retrieval (search is keyword-only) and a learned act
-> classifier ([roadmap](docs/roadmap.md)).
+> UI, CI on every push. A fine-tuned act classifier reads records the rules cannot (opt-in at
+> ingestion). Not built: dense retrieval; search is keyword-only ([roadmap](docs/roadmap.md)).
 
 ## Example
 
@@ -184,6 +184,24 @@ The model is only consulted when the rules are unsure, and its output is grounde
 names must appear in the question. Details in
 [ADR 0008](docs/decisions/0008-models-under-real-constraints.md).
 
+**Reading records written by real people.** The rule act classifier is exact on this dataset
+because its records are templated. To measure what happens when people write freely, Qwen3-4B
+rewrote 574 records in other words, keeping every fact. On paraphrases of the four held-out
+projects (P016 to P019, never trained on):
+
+| Reader | Acts right | Values right (where the paraphrase kept them) | Original records |
+|---|---|---|---|
+| Rules only | 12.6% (18/143) | 1.1% | 100% (124/124) |
+| FLAN-T5-base, fine-tuned | 99.3% | 98.9% | 100% |
+| **Hybrid (rules, then the model)** | **99.3%** | **97.8%** | **100%** |
+
+A fine-tuned FLAN-T5-base reads what the rules miss; any value it returns must occur in the
+record. Answering the 270 metadata-suite probes for those projects from their rewritten records,
+a rules-only ledger gets **64 wrong**; with the model, **0**. On the real dataset the model changes
+no reading at all (900/900 unchanged). Restricted records were never used for training.
+`precedent ml act-data | train-acts | eval-acts`; details in
+[docs/evaluation.md](docs/evaluation.md#act-classifier-precedent-ml-eval-acts).
+
 **Plain English, verified.** Tick *Plain English (verified)* and a local LLM (Qwen3-4B) rewrites
 the cited answer. The rewrite is shown only if every sentence passes two checks: HHEM-2.1, a
 FLAN-T5-based hallucination detector loaded without running any model-repository code, and a
@@ -305,9 +323,10 @@ That work is preserved at git tag `ps04-final`.
   a signed JWT (`precedent token issue --role Staff --subject alice@example.com`), and rejects
   requests whose claimed role differs. In production the token would come from the company's
   identity provider.
-- The dataset is synthetic with deterministic patterns. Rule-based classification is exact on it;
-  real organizational text would need a learned act classifier and dense retrieval next to the
-  keyword search, which are not built yet.
+- The dataset is synthetic with deterministic patterns. The act classifier's paraphrase test
+  holds out projects, not writers: training and test paraphrases come from the same LLM. Real
+  text would need a sample of real records labelled by people before trusting the 99.3%.
+- Search is keyword-only; dense retrieval is not built.
 - Drift says a record disagreed with the decision after it was made. It cannot tell whether the
   author had seen the decision; it is a prompt to check, not an accusation.
 

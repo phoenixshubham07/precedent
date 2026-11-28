@@ -111,6 +111,51 @@ On this deliberately hard set, the rules are confident for 11.6% of questions, s
 consulted for 88.4%. Plainly worded questions, like the practice queries, never invoke it.
 FLAN-T5-base inference takes about 2 s per question on the CPU, which is one reason for the gate.
 
+## Act classifier (`precedent ml eval-acts`)
+
+The rule classifier agrees with status metadata on every document because the records are
+templated. Real people write freely, so we measured that gap.
+
+**Data** (`precedent ml act-data`). Qwen3-4B rewrote records "the way a different colleague might
+write it", keeping every fact, through Ollama with a JSON schema (which also stops the model's
+reasoning from leaking into the text, and is about 20x faster per rewrite than free text). Each
+paraphrase inherits the act and value of its original. 576 planned, 574 kept (2 echoed the
+original). Splits are by project: paraphrases of P016 to P019 are the test set and are never
+trained on; validation holds out whole records of training projects. Restricted records are
+excluded from every split.
+
+**Model** (`precedent ml train-acts`). FLAN-T5-base, 6 epochs, 696 training examples (paraphrases
+plus the original training-project records), 95 s on an RTX 5050 Laptop GPU; best validation
+exact match 100% from epoch 4. Input: kind, status metadata and text. Output:
+`act: <act> | value: <value>`. A value is kept only if it occurs in the record.
+
+| Reader | Acts right on 143 held-out paraphrases | Values right where kept (89) | 124 original test-project records |
+|---|---|---|---|
+| Rules | 12.6% | 1.1% | 100% |
+| FLAN-T5-base | 99.3% | 98.9% | 100% |
+| **Hybrid** (rules when they recognise an act, else the model) | **99.3%** | **97.8%** | **100%** |
+
+The rules fail by silence: 125 of 143 paraphrases fall through to "other". The model's one error
+read a revision as a decision. It labelled all 16 paraphrased chatter records "other", so it does
+not invent decisions. The hybrid's value score is lower than the model's because the rules still
+fire on two decision paraphrases and extract the value badly.
+
+**End to end.** The metadata-derived suite for P016 to P019 (270 probes), answered from a corpus
+where those projects' records are replaced by their paraphrases:
+
+| Ledger | Probes passed |
+|---|---|
+| Rules only | 206/270 (64 wrong) |
+| Rules + act model | **270/270** |
+
+On the real dataset, `hybrid_extractions` asks the model about the 252 records the rules call
+"other"; it changes none, and the full suite stays at 900/900. `precedent db ingest --act-model`
+stores each claim with the reader that produced it (`claims.method`).
+
+**Caveat.** The test holds out projects, not writers: train and test paraphrases come from the
+same LLM, so 99.3% is an upper bound for real text. The next step would be a few hundred real
+records labelled by people.
+
 ## Answer verifier (`precedent ml eval-verifier`)
 
 For each of the 40 answered comparison cases: faithful sentences restating the answer, and three
@@ -152,12 +197,7 @@ runs the suite against PostgreSQL on every push.
 
 ## Planned measurements
 
-- **Naive-RAG baseline:** a standard embed-retrieve-generate pipeline on the same queries and
-  suite, reporting wrong-time answers, unapproved values given as answers, and restricted leaks.
-- **Learned classifier:** accuracy of the zero-shot model against document status labels, and
-  agreement with the rule layer on messages.
-- **Verified rewriting:** share of LLM rewrites passing sentence-level verification, and manual
-  spot-checks of rejected ones.
-- **Calibration:** confidence against correctness over the suite.
-- **Red-team leak suite:** prompt-injection and indirect-reference questions against restricted
-  projects, asserting no restricted value, record ID or reason appears in any output.
+- **Calibration:** confidence against correctness, which needs a suite where the ledger can be
+  wrong (for example, the rewritten corpus with the rules only).
+- **Real-text check for the act classifier:** a few hundred real records labelled by people.
+- **Dense retrieval:** recall of keyword versus hybrid search on open-ended questions.
