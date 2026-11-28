@@ -12,9 +12,9 @@ circulating but was never approved. Every answer respects the asker's access rig
 Built by Team Netrunners for INNOVEDAM 2026, track **PS-01 "The Missing Context"**. All data is
 synthetic.
 
-> **Status:** the ledger, question answering, benchmark, CLI and API are built and verified
-> (900/900 on an independent metadata-derived suite). The database, model and UI layers are next;
-> see [docs/roadmap.md](docs/roadmap.md).
+> **Status:** the ledger, question answering, benchmark, CLI, API and PostgreSQL storage with
+> row-level security are built and verified (900/900 on an independent metadata-derived suite,
+> on both backends). The UI and model layers are next; see [docs/roadmap.md](docs/roadmap.md).
 
 ## Example
 
@@ -79,20 +79,35 @@ precedent benchmark --queries jury.xlsx             # evaluation day
 precedent serve                                     # API at http://127.0.0.1:8000/docs
 ```
 
-With Docker:
+With Docker (PostgreSQL → one-shot setup and ingest → API):
 
 ```bash
-docker compose up --build
+docker compose up --build -d --wait
 curl -s localhost:8000/api/v1/ask -H 'content-type: application/json' \
   -d '{"question":"Atlas checkout release window?","role":"Staff","as_of":"2026-08-12T09:00"}'
+
+# What each role can see, enforced by the database itself:
+docker compose exec api precedent db check \
+  --url postgresql://precedent_app:precedent-app-dev@postgres:5432/precedent
 ```
+
+```text
+viewer role    records  claims
+(none set)           0       0
+External             0       0
+Manager            670     620
+Staff              536     496
+```
+
+Without `PRECEDENT_DATABASE_URL`, the API and CLI read the workbook directly. Database tests run
+when `PRECEDENT_TEST_ADMIN_URL` is set (see `.env.example`).
 
 ## API
 
 | Endpoint | Purpose |
 |---|---|
 | `POST /api/v1/ask` | Answer a question as a role, as of a time, with full evidence |
-| `GET /api/v1/projects` | Projects and their decision attributes |
+| `GET /api/v1/projects?role=` | Projects; decision topics only for projects the role may open |
 | `GET /api/v1/projects/{id}/state?role=&as_of=` | Full resolved decision state (timeline view) |
 | `GET /api/v1/records/{id}?role=` | One source record, only if the role may read it; hidden and missing records look the same |
 | `GET /health`, `/ready`, `/version` | Operations |

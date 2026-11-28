@@ -1,18 +1,63 @@
-# Local stack. Services are added as each layer lands (docs/roadmap.md):
-#   api       - ledger, question answering and HTTP API (available now)
-#   postgres  - PostgreSQL 17 + pgvector with row-level security (next)
-#   models    - local LLM, embedding, reranker and verifier models on the GPU (planned)
+# Local stack:
+#   postgres - PostgreSQL 17 + pgvector; row-level security per viewer role
+#   setup    - one-shot: schema, policies, read-only app role, data ingestion
+#   api      - question answering over the role-scoped view
+# Planned: models (local LLM, embeddings, reranker, verifier) under a GPU profile.
+#
+# Credentials default to development values; override them in a .env file
+# (see .env.example) for anything beyond a laptop.
+
+x-db-env: &db-env
+  PRECEDENT_ADMIN_DATABASE_URL: postgresql://postgres:${POSTGRES_PASSWORD:-precedent-dev}@postgres:5432/precedent
+  PRECEDENT_APP_DB_PASSWORD: ${PRECEDENT_APP_DB_PASSWORD:-precedent-app-dev}
+
 services:
+  postgres:
+    image: pgvector/pgvector:pg17
+    environment:
+      POSTGRES_DB: precedent
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-precedent-dev}
+    ports:
+      - "5433:5432" # 5432 is often taken by other local projects
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d precedent"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    restart: unless-stopped
+
+  setup:
+    build: .
+    image: precedent:local
+    command: ["sh", "-c", "precedent db setup && precedent db ingest"]
+    environment:
+      <<: *db-env
+    depends_on:
+      postgres:
+        condition: service_healthy
+    read_only: true
+    security_opt:
+      - no-new-privileges:true
+    restart: "no"
+
   api:
     build: .
     image: precedent:local
     ports:
       - "8000:8000"
     environment:
-      PRECEDENT_DATASET: /app/data/raw/PS01_Missing_Context.xlsx
+      PRECEDENT_DATABASE_URL: postgresql://precedent_app:${PRECEDENT_APP_DB_PASSWORD:-precedent-app-dev}@postgres:5432/precedent
+    depends_on:
+      setup:
+        condition: service_completed_successfully
     read_only: true
     tmpfs:
       - /tmp
     security_opt:
       - no-new-privileges:true
     restart: unless-stopped
+
+volumes:
+  pgdata:

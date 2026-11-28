@@ -109,12 +109,14 @@ def _norm(s: str | None) -> str:
 
 
 class Ledger:
-    def __init__(self, corpus: Corpus) -> None:
+    def __init__(self, corpus: Corpus, extractions: dict[str, Extraction] | None = None) -> None:
+        """`extractions` lets a caller supply acts computed at ingestion (for example,
+        loaded from the database); otherwise every record is classified here."""
         self.corpus = corpus
         self.claims: dict[str, Claim] = {
-            rid: Claim(rec, classify(rec))
+            rid: Claim(rec, extractions[rid] if extractions is not None else classify(rec))
             for rid, rec in corpus.records.items()
-            if rec.kind is not Kind.TASK
+            if rec.kind is not Kind.TASK and (extractions is None or rid in extractions)
         }
         # Attribute vocabulary is learned from the corpus, not hard-coded: every
         # proposal, decision, revision and confirmation names the attribute it sets.
@@ -150,7 +152,7 @@ class Ledger:
 
         everything = self.corpus.by_project.get(project_id, [])
         readable = self.corpus.visible(role, everything)
-        if everything and not readable:
+        if not self.corpus.can_open_project(role, project_id) or (everything and not readable):
             return DecisionState(Status.ACCESS_DENIED, project_id, name, attribute, as_of, role)
 
         project_attrs = self.attributes.get(project_id, [])

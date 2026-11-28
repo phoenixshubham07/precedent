@@ -4,6 +4,39 @@ A dated record of what was done and why. Newest entries first.
 
 ---
 
+## 2026-11-28: PostgreSQL with row-level security (roadmap step 5)
+
+**Built.** Schema with pgvector and full-text columns; row-level security on `records` and
+`claims`, failing closed when no viewer role is set; a read-only `precedent_app` role;
+`precedent db setup | ingest | check`; a backend switch (workbook in memory, or PostgreSQL) with
+per-role views cached by data version. Compose now runs `postgres` → one-shot `setup` → `api`,
+each waiting for the previous to be healthy or completed.
+
+**Verified.** The PostgreSQL backend matches the in-memory backend on all 900 suite cases for
+every role. With no role set, 0 rows are visible. The app role cannot write. 59 tests; the
+database layer has 100% coverage. CI now runs the database tests against a pgvector service
+container, and the container job smoke-tests the full stack, including a restricted refusal.
+
+**Found and fixed.**
+
+- `/projects` listed every project's decision topic (for example "support coverage" for the
+  restricted Ember mobile) to anyone. It now requires a role and hides topics of projects the
+  role cannot open.
+- Record counts in earlier notes said 720; the dataset has 670 records (620 excluding tasks).
+  The database count exposed the error, and the docs are corrected.
+
+**Environment lesson.** WSL shuts an idle distro down a few seconds after its last command, and
+Docker with it. A test run then hung for minutes connecting to a port that no longer existed.
+Fixes: every database connection now has a 5-second connect timeout, so it fails fast and
+clearly; during development a background `sleep infinity` keeps the distro up. `.wslconfig`
+was not changed.
+
+**T5.** Added a fine-tuned FLAN-T5 question parser to the roadmap (step 7), ahead of the other
+ML steps, because the jury's unseen queries are the largest benchmark risk. The answer verifier
+planned for step 10, HHEM-2.1, is itself a fine-tuned FLAN-T5.
+
+---
+
 ## 2026-11-28: Switched to PS-01; ledger built and verified
 
 **Why we switched.** Most teams chose PS-04, whose deterministic rules make every correct entry
@@ -40,7 +73,7 @@ local project, so our Postgres uses 5433. Stack choices are in
 
 **Verification.**
 
-- All 720 records classified; all 100 documents' acts agree with their status metadata.
+- All 620 non-task records (of 670) classified; all 100 documents' acts agree with their status metadata.
 - The metadata suite (20 projects × 3 roles × 15 time probes) passes 900/900.
 - All 14 practice queries resolve correctly.
 - 50 tests, 92% coverage.

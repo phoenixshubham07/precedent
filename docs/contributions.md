@@ -23,6 +23,7 @@ Commit history is the detailed record of who did what.
 | httpx | BSD-3-Clause | API test client |
 | Ruff | MIT | Lint and format |
 | pre-commit | MIT | Local commit hooks |
+| psycopg 3, psycopg-pool | LGPL-3.0 | PostgreSQL driver and connection pool |
 
 ## Models (planned; all open weights, run locally)
 
@@ -39,7 +40,7 @@ Commit history is the detailed record of who did what.
 | Item | Used for |
 |---|---|
 | Docker, Docker Compose, NVIDIA container runtime | Packaging and local GPU stack |
-| PostgreSQL 17, pgvector (planned) | Records, ledger, vectors, row-level security |
+| PostgreSQL 17, pgvector (`pgvector/pgvector:pg17` image) | Records, claims, vectors, row-level security |
 | Ollama or Docker Model Runner (planned) | Local model serving |
 | GitHub Actions, GitHub Container Registry | CI/CD and published images |
 

@@ -1,19 +1,12 @@
-"""Process-wide singletons: the dataset, corpus and ledger are built once."""
+"""Process-wide backend, chosen once from the environment."""
 
 from __future__ import annotations
 
 from functools import lru_cache
 
-from precedent.corpus import Corpus
-from precedent.data import load_dataset
-from precedent.ledger import Ledger
+from precedent.backend import Backend, from_env
 
 
 @lru_cache(maxsize=1)
-def corpus() -> Corpus:
-    return Corpus.from_dataset(load_dataset())
-
-
-@lru_cache(maxsize=1)
-def ledger() -> Ledger:
-    return Ledger(corpus())
+def backend() -> Backend:
+    return from_env()
