@@ -27,19 +27,20 @@ and shows it, then adds depth that a chatbot does not have.
 | 2 | Act classifier and slot extraction (rules) | ✅ 100/100 documents agree with status |
 | 3 | Decision ledger: time, authority, supersession, conflicts, evidence, confidence | ✅ 900/900 suite |
 | 4 | Question parsing, cited answers, benchmark harness, CLI, REST API | ✅ |
-| 5 | PostgreSQL 17 + pgvector: schema, ingestion, row-level security per role; API runs each request under the viewer's role | next |
-| 6 | Web UI: ask box with role and as-of; **time-travel timeline** per project; evidence panel; rumour and stale flags | |
+| 5 | PostgreSQL 17 + pgvector: schema, ingestion, row-level security per role; API runs each request under the viewer's role | ✅ fails closed; Postgres = in-memory on 900/900 |
+| 6 | Web UI: ask box with role and as-of; **time-travel timeline** per project; evidence panel; rumour and stale flags | next |
 | **A** | **Cut line A: complete, correct, demo-able product** | |
-| 7 | Hybrid retrieval: Qwen3-Embedding + full-text, reciprocal rank fusion, bge-reranker; for open-ended questions, inside the access boundary | |
-| 8 | Learned act classifier: DeBERTa-v3-large zero-shot; accuracy against status labels; agreement report with the rules | |
-| 9 | Verified rewriting: Qwen3-8B rewrite plus HHEM-2.1 per-sentence check, with fallback | |
-| 10 | Naive-RAG baseline and comparison table | |
+| 7 | **Fine-tuned FLAN-T5 question parser**: any phrasing → structured ledger query (project, attribute, as-of, intent). Trained on generated paraphrases; evaluated on held-out phrasing families against the rule parser. Guards the jury's unseen queries | |
+| 8 | Hybrid retrieval: Qwen3-Embedding + full-text, reciprocal rank fusion, bge-reranker; for open-ended questions, inside the access boundary | |
+| 9 | Learned act classifier: DeBERTa-v3-large zero-shot; accuracy against status labels; agreement report with the rules | |
+| 10 | Verified rewriting: Qwen3-8B rewrite plus per-sentence check by HHEM-2.1 (itself a fine-tuned FLAN-T5), with fallback | |
+| 11 | Naive-RAG baseline and comparison table | |
 | **B** | **Cut line B: full ML story with measurements** | |
-| 11 | Handover pack for a departing employee | |
-| 12 | MCP server (`ask`, `timeline`, `handover`) with the caller's role enforced | |
-| 13 | Red-team leak suite in CI | |
-| 14 | Compose stack with GPU profile for models; confidence calibration | |
-| 15 | Submission: docs updated with measured numbers, release `v1.0.0`, demo rehearsed twice | |
+| 12 | Handover pack for a departing employee | |
+| 13 | MCP server (`ask`, `timeline`, `handover`) with the caller's role enforced | |
+| 14 | Red-team leak suite in CI | |
+| 15 | Compose stack with GPU profile for models; confidence calibration | |
+| 16 | Submission: docs updated with measured numbers, release `v1.0.0`, demo rehearsed twice | |
 
 ## Mapping to judging
 
@@ -49,7 +50,7 @@ and shows it, then adds depth that a chatbot does not have.
 | Checkpoint 2 | 20 | Steps 1–5 working, 50+ tests, CI green |
 | Functional completeness | 15 | Steps 1–6 end to end |
 | Engineering quality | 15 | Tests, independent suite, CI/CD, versioned API, hardened container, ADRs |
-| Innovation | 10 | Epistemic act classification, time-travel ledger, database-level access control, verified generation, handover pack, MCP |
+| Innovation | 10 | Epistemic act classification, time-travel ledger, database-level access control, fine-tuned FLAN-T5 parser, verified generation, handover pack, MCP |
 | Live benchmark | 10 | `precedent benchmark --queries` on the jury sheet |
 | Industry applicability | 5 | Handover pack; MCP for AI agents; access model matching real RBAC |
 | Reliability and security | 5 | Row-level security, leak suite, refusals that disclose nothing, fallbacks |

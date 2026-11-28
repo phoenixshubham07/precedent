@@ -40,8 +40,20 @@ def test_ask_unknown_role_is_422():
 
 
 def test_projects_and_state():
-    projects = client.get("/api/v1/projects").json()
+    projects = client.get("/api/v1/projects", params={"role": "Staff"}).json()
     assert len(projects) == 20 and projects[0]["attributes"] == ["release window"]
+    ember = next(p for p in projects if p["project_id"] == "P005")
+    assert ember == {
+        "project_id": "P005",
+        "name": "Ember mobile",
+        "accessible": False,
+        "attributes": [],
+    }
+    manager = client.get("/api/v1/projects", params={"role": "Manager"}).json()
+    assert next(p for p in manager if p["project_id"] == "P005")["attributes"] == [
+        "support coverage"
+    ]
+    assert client.get("/api/v1/projects", params={"role": "Robot"}).status_code == 422
     s = client.get(
         "/api/v1/projects/P001/state", params={"role": "Staff", "as_of": "2026-08-06T12:00"}
     ).json()

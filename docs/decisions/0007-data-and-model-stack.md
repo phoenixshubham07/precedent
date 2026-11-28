@@ -7,7 +7,7 @@
 
 Hardware: NVIDIA RTX 5050 laptop GPU (8 GB VRAM), Intel i7-14700HX (28 threads); WSL 2 is
 capped at 6 GB RAM by design. Docker Engine in WSL has the NVIDIA runtime. Ollama is
-installed. No paid APIs are allowed. The corpus is about 720 records.
+installed. No paid APIs are allowed. The corpus is 670 records.
 
 ## Decision: database
 
@@ -23,7 +23,7 @@ One database provides everything the product needs:
   so restricted rows are invisible to every query, including retrieval.
 
 Rejected: a separate vector database (Qdrant, Weaviate). It would add a second store that does
-not enforce our access policy, and pays off only at a scale far above 720 records. Rejected: a
+not enforce our access policy, and pays off only at a scale far above 670 records. Rejected: a
 graph database (Neo4j). Supersession and references are a handful of edges per project and fit
 in relational tables with recursive queries; a JVM database would use RAM that WSL cannot spare.
 

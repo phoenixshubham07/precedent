@@ -85,8 +85,9 @@ flowchart LR
 | Question parsing and cited answer composition (`answer.py`) | Built |
 | Benchmark harness, metadata self-check suite (`benchmark.py`) | Built |
 | CLI, REST API v1 | Built |
-| PostgreSQL + pgvector + row-level security | Next |
-| Web UI with time-travel timeline | Planned |
+| PostgreSQL + pgvector + row-level security (`db/`), backend switch (`backend.py`) | Built; fails closed; matches in-memory on 900/900 |
+| Web UI with time-travel timeline | Next |
+| Fine-tuned FLAN-T5 question parser | Planned |
 | Hybrid retrieval, NLI classifier, LLM rewrite with HHEM verification | Planned |
 | Naive-RAG baseline and comparison | Planned |
 | Handover pack, MCP server, red-team leak suite | Planned |
@@ -149,10 +150,44 @@ The project is found by ID, by name, or by fuzzy match, so typos are tolerated. 
 matched against the learned vocabulary, and an as-of date can come from the question text. The
 answer text is composed from the resolved state and cites every record it relies on.
 
+### PostgreSQL storage and row-level security
+
+Tables: `records` (with a `vector(1024)` column for embeddings and a generated full-text
+`tsvector`), `claims` (the extracted act and slots per record), `projects` (with each project's
+visibility levels), `people`, `viewer_roles`, `access_rules`, `meta` (data version).
+
+Two database identities:
+
+| Identity | Used by | Rights |
+|---|---|---|
+| admin | `precedent db setup`, `precedent db ingest` (the Compose `setup` job) | Creates schema, policies and the app role; replaces data in one transaction |
+| `precedent_app` | the API | `SELECT` only; no `BYPASSRLS` |
+
+Each request opens a transaction and sets `precedent.viewer_role` with
+`set_config(..., true)`, so the setting dies with the transaction. Policies on `records` and
+`claims` admit a row only when `access_rules` grants the role that row's visibility. **With no
+role set, no row is visible.** The API then builds that role's corpus and ledger from exactly the
+rows returned, and the ledger applies the access policy again: two independent layers.
+
+Refusals are decided from project classification (`projects.levels`), which is computed from the
+full data at ingestion. A role that can read none of a project's levels is refused, even though
+its own view contains no rows from that project.
+
+Per-role views are cached and rebuilt when `meta.data_version` changes after an ingest.
+
+Threat model: row-level security protects against application bugs (a search query missing a
+filter, a prompt built from the wrong rows). It does not protect against a fully compromised API
+process, which could set any role.
+
+| Viewer role | Records visible | Claims visible |
+|---|---|---|
+| (none set) | 0 | 0 |
+| External | 0 | 0 |
+| Staff | 536 | 496 |
+| Manager | 670 | 620 |
+
 ### Planned components
 
-- **PostgreSQL + row-level security:** records, claims and embeddings in one database; each
-  request runs under a database role matching the viewer.
 - **Hybrid retrieval:** for open-ended questions, Qwen3-Embedding vectors and full-text search,
   fused with reciprocal rank fusion and reranked by bge-reranker-v2-m3, inside the viewer's
   access boundary.

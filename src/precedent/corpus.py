@@ -81,6 +81,10 @@ class Corpus:
     projects: dict[str, str]  # project_id -> name
     people: dict[str, dict]
     policy: AccessPolicy
+    # Visibility levels present in each project. Not secret (it says nothing about the
+    # contents) and computed from the full data at ingestion, so a corpus that holds
+    # only one role's rows still knows which projects that role may not open.
+    project_levels: dict[str, tuple[str, ...]] = field(default_factory=dict)
     by_project: dict[str, list[Record]] = field(default_factory=dict)
 
     def __post_init__(self) -> None:
@@ -91,6 +95,17 @@ class Corpus:
             pid: sorted(rs, key=lambda r: (r.timestamp or datetime.max, r.record_id))
             for pid, rs in grouped.items()
         }
+        if not self.project_levels:
+            self.project_levels = {
+                pid: tuple(sorted({r.visibility for r in rs})) for pid, rs in grouped.items()
+            }
+
+    def can_open_project(self, role: str, project_id: str) -> bool:
+        """A role may open a project if it may read at least one of its visibility levels."""
+        if not self.policy.allowed[self.policy.role(role)]:
+            return False  # a role that may read nothing opens nothing
+        levels = self.project_levels.get(project_id, ())
+        return not levels or any(self.policy.can_see(role, level) for level in levels)
 
     def visible(self, role: str, records: list[Record] | None = None) -> list[Record]:
         """Access control is applied here, before anything else sees a record."""

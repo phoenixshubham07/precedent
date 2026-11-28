@@ -36,6 +36,21 @@ jobs:
       fail-fast: false
       matrix:
         python: ["3.11", "3.12"]
+    services:
+      postgres:
+        image: pgvector/pgvector:pg17
+        env:
+          POSTGRES_PASSWORD: ci-password
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 20
+    env:
+      # Enables tests/test_postgres.py (row-level security, backend equivalence).
+      PRECEDENT_TEST_ADMIN_URL: postgresql://postgres:ci-password@localhost:5432/postgres
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -67,12 +82,21 @@ jobs:
           tags: precedent:local
           cache-from: type=gha
           cache-to: type=gha,mode=max
-      - name: Start stack and wait for healthcheck
-        run: docker compose up -d --no-build --wait --wait-timeout 60
+      - name: Start stack (postgres -> setup -> api) and wait for health
+        run: docker compose up -d --no-build --wait --wait-timeout 180
       - name: Smoke test endpoints
         run: |
           curl --fail --silent http://localhost:8000/health
-          curl --fail --silent http://localhost:8000/ready
+          curl --fail --silent http://localhost:8000/ready | tee ready.json
+          python3 -c "import json; r=json.load(open('ready.json')); assert r['backend']=='postgres'; assert r['rows_visible_without_role']['records']==0"
+          curl --fail --silent -X POST http://localhost:8000/api/v1/ask \
+            -H 'content-type: application/json' \
+            -d '{"question":"support coverage for Ember mobile?","role":"Staff","as_of":"2026-08-24T09:00"}' \
+            | python3 -c "import json,sys; assert json.load(sys.stdin)['status']=='access_denied'"
+      - name: Row-level security as the app role
+        run: >
+          docker compose exec -T api precedent db check
+          --url postgresql://precedent_app:precedent-app-dev@postgres:5432/precedent
       - name: Logs on failure
         if: failure()
         run: docker compose logs

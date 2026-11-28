@@ -15,6 +15,8 @@ dependencies = [
     "uvicorn[standard]>=0.30",
     "openpyxl>=3.1",
     "pydantic>=2.7",
+    "psycopg[binary]>=3.2",
+    "psycopg-pool>=3.2",
 ]
 
 [project.optional-dependencies]
