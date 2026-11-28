@@ -114,6 +114,14 @@ jobs:
             -H 'content-type: application/json' \
             -d '{"question":"support coverage for Ember mobile?","role":"Staff","as_of":"2026-08-24T09:00"}' \
             | python3 -c "import json,sys; assert json.load(sys.stdin)['status']=='access_denied'"
+          # UI assets ship inside the image (offline demo): page, slides, a bundled font.
+          curl --fail --silent --output /dev/null http://localhost:8000/deck.html
+          curl --fail --silent --output /dev/null http://localhost:8000/fonts/source-serif-4-latin-600-normal.woff2
+          # Catch-up and search run on the PostgreSQL role view; Staff never reaches Ember mobile.
+          curl --fail --silent "http://localhost:8000/api/v1/changes?role=Staff&since=2026-08-07T00:00&until=2026-08-12T00:00" \
+            | python3 -c "import json,sys; b=json.load(sys.stdin); assert b['not_visible']==4 and b['changes']"
+          curl --fail --silent "http://localhost:8000/api/v1/search?role=Staff&q=ember+mobile+support+coverage" \
+            | python3 -c "import json,sys; b=json.load(sys.stdin); assert all(h['project_id']!='P005' for h in b['hits'])"
       - name: Row-level security as the app role
         run: >
           docker compose exec -T api precedent db check
