@@ -4,6 +4,41 @@ A dated record of what was done and why. Newest entries first.
 
 ---
 
+## 2026-11-28: Fine-tuned FLAN-T5 parser; RAG shoot-out (roadmap 7, 11)
+
+**RAG shoot-out.** A fair, typical RAG pipeline (BM25 top-5, local Qwen3-4B, structured output)
+answered 10/20 current and 4/20 historical questions correctly, and leaked restricted content in
+all 8 restricted cases. The variant that tells the model the user's role leaked just as often.
+Precedent: 48/48, no leaks.
+
+**Parser, attempt 1: shortcut learning.** FLAN-T5-small reached near-zero training loss but only
+8.5% project accuracy on unseen projects, while attributes and dates were near perfect. The
+failures showed why: "export format in Reef alerts" came out as "Harbor identity". Each attribute
+appeared with only one or two training projects, so the model learned "export format means
+Harbor identity" instead of reading the name. That was a data-design mistake.
+
+**Fix.** The model became an extractor: the target is the name exactly as written. Training
+pairs every name with a random attribute, and half the names are synthetic projects that exist
+only in training. Result: 62% project accuracy with FLAN-T5-small.
+
+**Grounding.** The small model still invented plausible names ("Pine CRM" became "Pepper CRM").
+An extracted name must now occur in the question; invented words are dropped and the rules take
+over. Possessive IDs ("P017s") are handled.
+
+**FLAN-T5-base.** 98.9% all-slot accuracy alone and 99.1% for the deployed hybrid, against 68.0%
+for rules. Trained in 264 s on the RTX 5050 inside a container built from an existing local CUDA
+image. Validation peaked at epoch 2; the best checkpoint is kept.
+
+**Latency.** About 2 s per question on the CPU, so the model is now consulted only when the
+rules are unsure, with no accuracy loss. The API loads it in a background thread at startup and
+never blocks a request on it. The first version of that used `lru_cache`, which would have
+started a second 24 s load under concurrent requests; it was replaced by an explicit load-once
+state.
+
+**Network.** Recorded in [ADR 0008](decisions/0008-models-under-real-constraints.md).
+
+---
+
 ## 2026-11-28: Handover pack and MCP server (roadmap steps 12, 13)
 
 **Handover pack.** Built for PS-01's opening scenario, the departing employee. It covers

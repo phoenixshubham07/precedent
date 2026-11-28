@@ -17,6 +17,7 @@ In a container:  docker run -i --rm -e PRECEDENT_MCP_ROLE=Staff <image> preceden
 from __future__ import annotations
 
 import os
+import threading
 from datetime import datetime
 from typing import Any
 
@@ -120,4 +121,5 @@ def handover_pack(person_id: str, as_of: str | None = None) -> dict[str, Any]:
 
 def main() -> None:
     agent_role()  # fail at startup, not on first call, if the role is misconfigured
+    threading.Thread(target=service.load_question_parser, daemon=True).start()
     mcp.run()

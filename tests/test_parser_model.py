@@ -56,7 +56,7 @@ def test_invalid_model_reading_falls_back_to_rules(real):
 def test_model_crash_never_breaks_an_answer(real):
     _, corpus, ledger = real
     a = ask(
-        "release window for Atlas checkout",
+        "launch window for Atlas checkout",  # a synonym, so the rules are not confident
         corpus,
         ledger,
         "Staff",
@@ -65,6 +65,20 @@ def test_model_crash_never_breaks_an_answer(real):
     )
     assert a.state.current.value == "Tuesday 10:00"
     assert any("unavailable" in n for n in a.parsed.notes)
+
+
+def test_exact_questions_skip_the_model(real):
+    _, corpus, ledger = real
+    boom = FakeModel(AssertionError("model must not be called"))
+    p = parse_question("release window for Atlas checkout", corpus, ledger, boom)
+    assert p.confident and p.project_id == "P001"
+    assert any("model not needed" in n for n in p.notes)
+    for unsure in (
+        "launch window for Atlas checkout",  # synonym
+        "release window for atlas chekout",  # typo
+        "release window for Atlas checkout on 6 Aug",
+    ):  # unread date phrase
+        assert not parse_question(unsure, corpus, ledger).confident, unsure
 
 
 def test_attribute_the_project_does_not_track_is_corrected(real):
@@ -161,3 +175,31 @@ def test_trained_model_on_unseen_phrasings(t5, real, question, project, attribut
     r = t5.parse(question, corpus.projects, ledger.vocabulary)
     assert (r.project_id, r.attribute) == (project, attribute), r.raw
     assert (r.as_of.strftime("%Y-%m-%d") if r.as_of else None) == date, r.raw
+
+
+def test_grounding_rejects_invented_project_names(real):
+    _, corpus, ledger = real
+    q = "What's the current approved value for pilot size in Pine CRM?"
+    invented = T5Parser.validate(
+        "project=Pepper CRM; attribute=pilot size; date=none; intent=current",
+        corpus.projects,
+        ledger.vocabulary,
+        q,
+    )
+    assert invented.project_id is None and not invented.valid
+    assert any("kept only" in n for n in invented.notes)
+    typo = T5Parser.validate(
+        "project=reef alrets; attribute=export format; date=none; intent=why",
+        corpus.projects,
+        ledger.vocabulary,
+        "why was the export format for reef alrets changed?",
+    )
+    assert typo.project_id == "P018"
+
+
+def test_possessive_project_id(real):
+    from precedent.ml.parser_model import resolve_project
+
+    _, corpus, _ = real
+    assert resolve_project("p017s", corpus.projects, []) == "P017"
+    assert resolve_project("P999", corpus.projects, []) is None

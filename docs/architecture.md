@@ -87,7 +87,8 @@ flowchart LR
 | CLI, REST API v1 | Built |
 | PostgreSQL + pgvector + row-level security (`db/`), backend switch (`backend.py`) | Built; fails closed; matches in-memory on 900/900 |
 | Web UI with time-travel timeline (`web/`) | Built; browser-tested |
-| Fine-tuned FLAN-T5 question parser | Planned |
+| Fine-tuned FLAN-T5 question parser (`ml/parser_*`) | Built; 99.1% all-slot accuracy on held-out phrasing and projects |
+| Naive-RAG baseline (`ml/baseline.py`) | Built; see evaluation |
 | Hybrid retrieval, NLI classifier, LLM rewrite with HHEM verification | Planned |
 | Naive-RAG baseline and comparison | Planned |
 | Handover pack (`handover.py`), API and UI tab | Built |
@@ -210,6 +211,26 @@ frameworks, CDNs or build step, so the demo runs offline.
 stand in for identity. In production the role must be derived from a verified identity (for
 example a token from the organization's identity provider). Signed role tokens are roadmap step
 13b.
+
+### Question parser (fine-tuned FLAN-T5)
+
+`parse_question` reads a question into project, attribute and as-of time.
+
+1. **Rules first.** An exact project ID or name, an exact attribute and no unread date phrase
+   make the reading *confident*, and the model is not called.
+2. **Otherwise the model.** FLAN-T5-base, fine-tuned to output
+   `project=<name as written>; attribute=<canonical>; date=<ISO>; intent=<...>`.
+3. **Grounding.** The project the model names must occur in the question (exactly or as a close
+   match). Words it invented are dropped. A deterministic resolver maps the written name to a
+   project: ID, exact name, name inside the span, unique first word, then fuzzy match.
+4. **Fallback.** An invalid or missing model reading falls back to the rules, and so does any
+   model error. The API loads the model in a background thread at startup; until it is ready,
+   questions are parsed by rules (`/ready` reports `question_parser`).
+
+Training data (`ml/parser_data.py`): hand-written and Qwen3-generated templates, attribute
+synonyms, eight date formats, typos, IDs and partial names. Every training name, real or
+synthetic, is paired with a random attribute, so the model cannot infer the project from the
+attribute. Test examples use unseen templates on unseen projects.
 
 ### Handover pack
 

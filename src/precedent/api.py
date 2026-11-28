@@ -6,7 +6,9 @@ PostgreSQL backend, the view holds only rows the database returned for the role.
 
 from __future__ import annotations
 
-from collections.abc import Callable
+import threading
+from collections.abc import AsyncIterator, Callable
+from contextlib import asynccontextmanager
 from datetime import datetime
 from importlib import resources
 from typing import Any, TypeVar
@@ -25,6 +27,17 @@ from precedent.serialize import answer_dict, handover_dict, record_dict, state_d
 
 T = TypeVar("T")
 
+
+@asynccontextmanager
+async def lifespan(_: FastAPI) -> AsyncIterator[None]:
+    # Load the question parser in the background so the first user does not wait for it.
+    # Until it is ready, and if it never loads, questions are parsed by the rules.
+    threading.Thread(
+        target=service.load_question_parser, name="parser-preload", daemon=True
+    ).start()
+    yield
+
+
 app = FastAPI(
     title="Precedent",
     version=__version__,
@@ -32,6 +45,7 @@ app = FastAPI(
         "Organizational memory that knows what was decided, when, why, and who may know it. "
         "Access control is applied before retrieval; answers cite their source records."
     ),
+    lifespan=lifespan,
 )
 
 
@@ -45,7 +59,11 @@ def health() -> dict[str, str]:
 def ready() -> dict[str, object]:
     """Readiness: the data source is reachable and loaded."""
     try:
-        return {"status": "ready", **service.backend().health()}
+        return {
+            "status": "ready",
+            **service.backend().health(),
+            "question_parser": service.parser_status(),
+        }
     except Exception as exc:  # any data-source failure means not ready
         raise HTTPException(status_code=503, detail=f"not ready: {exc}") from exc
 

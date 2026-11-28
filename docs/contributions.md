@@ -25,13 +25,16 @@ Commit history is the detailed record of who did what.
 | pre-commit | MIT | Local commit hooks |
 | psycopg 3, psycopg-pool | LGPL-3.0 | PostgreSQL driver and connection pool |
 | Playwright (dev only) | Apache 2.0 | Browser end-to-end tests |
+| PyTorch, Transformers, SentencePiece, Accelerate (optional `ml` extra) | BSD / Apache 2.0 | Parser training and inference |
 | MCP Python SDK (`mcp`) | MIT | MCP server for AI agents |
 
-## Models (planned; all open weights, run locally)
+## Models (open weights, run locally)
 
 | Model | License | Used for |
 |---|---|---|
-| Qwen3-8B, Qwen3-4B | Apache 2.0 | Answer rewriting |
+| google/flan-t5-base, flan-t5-small | Apache 2.0 | Fine-tuned question parser (used) |
+| Qwen3-4B (via Ollama) | Apache 2.0 | Training-template generation and the RAG baseline (used) |
+| Qwen3-8B | Apache 2.0 | Answer rewriting (planned) |
 | Qwen3-Embedding-0.6B | Apache 2.0 | Dense retrieval |
 | BAAI bge-reranker-v2-m3 | Apache 2.0 | Reranking |
 | MoritzLaurer deberta-v3-large-zeroshot-v2.0 | MIT | Zero-shot act classification |

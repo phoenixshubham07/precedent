@@ -11,6 +11,7 @@ from __future__ import annotations
 import difflib
 import json
 import random
+import re
 import time
 from dataclasses import dataclass, field
 from datetime import datetime
@@ -137,6 +138,61 @@ def generate(
 
 # --- inference ---------------------------------------------------------------------------
 
+_PROJECT_ID = re.compile(r"^p\d{3,}$", re.IGNORECASE)
+
+
+def resolve_project(span: str | None, projects: dict[str, str], notes: list[str]) -> str | None:
+    """Map the project name as the model read it to a real project, deterministically:
+    project ID, exact name, a known name inside the span, a unique first word, then fuzzy
+    matching for typos. Returns None when nothing matches with confidence."""
+    if not span:
+        return None
+    text = span.strip().strip("'\".,?!").casefold()
+    if text.endswith("'s"):
+        text = text[:-2]
+    if _PROJECT_ID.match(text.rstrip("s")):  # "P017" and the possessive "P017s"
+        pid = text.rstrip("s").upper()
+        return pid if pid in projects else None
+    by_name = {name.casefold(): pid for pid, name in projects.items()}
+    if text in by_name:
+        return by_name[text]
+    inside = [n for n in by_name if n in text]
+    if inside:
+        return by_name[max(inside, key=len)]
+    by_first: dict[str, list[str]] = {}
+    for n, pid in by_name.items():
+        by_first.setdefault(n.split()[0], []).append(pid)
+    head = text.split()[0] if text.split() else text
+    for candidate in (head, head.rstrip("s")):
+        if len(by_first.get(candidate, [])) == 1:
+            notes.append(f"'{span}' read as {projects[by_first[candidate][0]]}")
+            return by_first[candidate][0]
+    close = difflib.get_close_matches(text, list(by_name), n=1, cutoff=0.8)
+    if close:
+        notes.append(f"'{span}' matched to {projects[by_name[close[0]]]}")
+        return by_name[close[0]]
+    heads = [
+        h
+        for h in difflib.get_close_matches(head, list(by_first), n=1, cutoff=0.8)
+        if len(by_first[h]) == 1
+    ]
+    if heads:
+        notes.append(f"'{span}' matched to {projects[by_first[heads[0]][0]]}")
+        return by_first[heads[0]][0]
+    return None
+
+
+def grounded(span: str, question: str, cutoff: float = 0.8) -> bool:
+    """True if `span` occurs in `question`, exactly or as a near match of the same length
+    (the model may normalise case or fix a typo, but must not invent a name)."""
+    s, q = span.casefold().strip(), question.casefold()
+    if s in q:
+        return True
+    words = re.findall(r"[a-z0-9']+", q)
+    n = max(1, len(s.split()))
+    windows = {" ".join(words[i : i + n]) for i in range(max(1, len(words) - n + 1))}
+    return bool(difflib.get_close_matches(s, list(windows), n=1, cutoff=cutoff))
+
 
 @dataclass
 class ParseResult:
@@ -167,18 +223,20 @@ class T5Parser:
         return generate(self.model, self.tok, questions, self.device)
 
     @staticmethod
-    def validate(raw: str, projects: dict[str, str], vocabulary: list[str]) -> ParseResult:
+    def validate(
+        raw: str, projects: dict[str, str], vocabulary: list[str], question: str | None = None
+    ) -> ParseResult:
         slots = parse_target(raw)
-        by_name = {name.casefold(): pid for pid, name in projects.items()}
-        pid, notes = None, []
-        if slots["project"]:
-            key = slots["project"].casefold()
-            pid = by_name.get(key)
-            if pid is None:
-                close = difflib.get_close_matches(key, list(by_name), n=1, cutoff=0.85)
-                if close:
-                    pid = by_name[close[0]]
-                    notes.append(f"model project '{slots['project']}' matched to '{close[0]}'")
+        notes: list[str] = []
+        span = slots["project"]
+        if span and question is not None and not grounded(span, question):
+            # An extractor must extract: keep only the words of the name that really are in
+            # the question ("tidal fallback policy" -> "tidal"); drop the rest as invented.
+            asked = set(re.findall(r"[a-z0-9]+", question.casefold()))
+            kept = " ".join(w for w in span.split() if w.casefold().strip("'s") in asked)
+            notes.append(f"model named '{span}'; kept only '{kept}', which is in the question")
+            span = kept or None
+        pid = resolve_project(span, projects, notes)
         attribute = slots["attribute"] if slots["attribute"] in vocabulary else None
         as_of = None
         if slots["date"]:
@@ -192,7 +250,7 @@ class T5Parser:
         return ParseResult(pid, attribute, as_of, slots["intent"], raw, valid, notes)
 
     def parse(self, question: str, projects: dict[str, str], vocabulary: list[str]) -> ParseResult:
-        return self.validate(self.raw([question])[0], projects, vocabulary)
+        return self.validate(self.raw([question])[0], projects, vocabulary, question)
 
 
 # --- evaluation --------------------------------------------------------------------------
@@ -201,7 +259,7 @@ class T5Parser:
 def _gold(ex: Example, name_to_id: dict[str, str]) -> dict[str, Any]:
     g = parse_target(ex.target)
     return {
-        "project_id": name_to_id.get((g["project"] or "").casefold()),
+        "project_id": ex.project_id if ex.project_id != "-" else None,
         "attribute": g["attribute"],
         "date": g["date"],
     }
@@ -252,7 +310,7 @@ def evaluate(
         }
         score("rules", rules, gold)
         if t5:
-            v = T5Parser.validate(raw, projects, vocabulary)
+            v = T5Parser.validate(raw, projects, vocabulary, ex.source)
             model = {
                 "project_id": v.project_id,
                 "attribute": v.attribute,

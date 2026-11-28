@@ -30,11 +30,11 @@ and shows it, then adds depth that a chatbot does not have.
 | 5 | PostgreSQL 17 + pgvector: schema, ingestion, row-level security per role; API runs each request under the viewer's role | ✅ fails closed; Postgres = in-memory on 900/900 |
 | 6 | Web UI: ask box with role and as-of; **time-travel timeline** per project; evidence panel; rumour and stale flags | ✅ offline, no dependencies; 5 browser tests in CI |
 | **A** | **Cut line A: complete, correct, demo-able product** | ✅ reached |
-| 7 | **Fine-tuned FLAN-T5 question parser**: any phrasing → structured ledger query (project, attribute, as-of, intent). Trained on generated paraphrases; evaluated on held-out phrasing families against the rule parser. Guards the jury's unseen queries | |
+| 7 ✅ | **Fine-tuned FLAN-T5 question parser**: any phrasing → structured ledger query (project, attribute, as-of, intent). Trained on generated paraphrases; evaluated on held-out phrasing families against the rule parser. Guards the jury's unseen queries | |
 | 8 | Hybrid retrieval: Qwen3-Embedding + full-text, reciprocal rank fusion, bge-reranker; for open-ended questions, inside the access boundary | |
 | 9 | Learned act classifier: DeBERTa-v3-large zero-shot; accuracy against status labels; agreement report with the rules | |
 | 10 | Verified rewriting: Qwen3-8B rewrite plus per-sentence check by HHEM-2.1 (itself a fine-tuned FLAN-T5), with fallback | |
-| 11 | Naive-RAG baseline and comparison table | |
+| 11 | Naive-RAG baseline and comparison table | ✅ RAG: 10/20 current, 4/20 historical, 8 leaks; Precedent 48/48 |
 | **B** | **Cut line B: full ML story with measurements** | |
 | 12 | Handover pack for a departing employee | ✅ API, UI tab, MCP tool |
 | 13 | MCP server (`ask`, `timeline`, `handover`) with the caller's role enforced | ✅ role fixed at startup; prompt-injection test |

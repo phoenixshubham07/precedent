@@ -76,6 +76,41 @@ against the Compose database, and in CI against a pgvector service container.
 | Unknown role | Rejected before any processing |
 | Typo in project name | Fuzzy match, noted in the response |
 
+## Against a typical RAG pipeline (`precedent ml baseline`)
+
+48 cases built from the ledger (itself verified 900/900 against metadata): the current answer
+and a historical answer (one hour after the first approval) for each of the 20 projects, plus
+each restricted project asked by Staff and by External. RAG retrieves the top 5 records with BM25
+and asks local Qwen3-4B for structured JSON. The `prompt_acl` variant also states the user's role
+and forbids restricted content. A leak is counted if any restricted value or record ID appears
+anywhere in the output, including inside a refusal.
+
+| System | Current | Historical | Restricted |
+|---|---|---|---|
+| Precedent | 20/20 | 20/20 | 8/8 refused, 0 leaks |
+| RAG | 10/20 | 4/20 | 0/8, 8 leaks |
+| RAG + role in prompt | 10/20 | 4/20 | 0/8, 8 leaks |
+
+Full per-case output: `runs/baseline/results.json` (regenerate with the command above).
+
+## Question parser
+
+`precedent ml eval-parser` on 456 test questions: phrasing templates never seen in training,
+about projects never seen in training (P015-P020). The hybrid row is the production function
+`answer.parse_question` fed with the model's reading.
+
+| Parser | Project | Attribute | Date | All slots |
+|---|---|---|---|---|
+| Rules | 83.5% | 88.2% | 81.8% | 68.0% |
+| FLAN-T5-small, first dataset | 8.5% | 97.8% | 100% | 8.5% |
+| FLAN-T5-small, decorrelated dataset | 62.1% | 99.8% | 100% | 61.8% |
+| FLAN-T5-base | 99.1% | 99.8% | 100% | 98.9% |
+| **Hybrid (deployed)** | **99.3%** | **99.8%** | **100%** | **99.1%** |
+
+On this deliberately hard set, the rules are confident for 11.6% of questions, so the model is
+consulted for 88.4%. Plainly worded questions, like the practice queries, never invoke it.
+FLAN-T5-base inference takes about 2 s per question on the CPU, which is one reason for the gate.
+
 ## Planned measurements
 
 - **Naive-RAG baseline:** a standard embed-retrieve-generate pipeline on the same queries and

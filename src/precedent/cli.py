@@ -29,7 +29,7 @@ def _model(args: argparse.Namespace) -> object | None:
         return None
     from precedent import service
 
-    return service.question_parser()
+    return service.question_parser(wait=True)
 
 
 def _cmd_summary(args: argparse.Namespace) -> int:

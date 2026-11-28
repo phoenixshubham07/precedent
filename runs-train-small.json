@@ -1,0 +1,64 @@
+{
+  "base_model": "models/hf/flan-t5-small",
+  "device": "NVIDIA GeForce RTX 5050 Laptop GPU",
+  "epochs": 10,
+  "batch_size": 16,
+  "lr": 0.0005,
+  "train_examples": 1110,
+  "validation_examples": 160,
+  "best_val_exact": 0.58125,
+  "seconds": 138.7,
+  "history": [
+    {
+      "epoch": 1,
+      "train_loss": 0.5565971346186088,
+      "val_exact": 0.38125
+    },
+    {
+      "epoch": 2,
+      "train_loss": 0.03242746381475045,
+      "val_exact": 0.5375
+    },
+    {
+      "epoch": 3,
+      "train_loss": 0.01906216535549443,
+      "val_exact": 0.48125
+    },
+    {
+      "epoch": 4,
+      "train_loss": 0.012775311382437074,
+      "val_exact": 0.5375
+    },
+    {
+      "epoch": 5,
+      "train_loss": 0.009261235579646922,
+      "val_exact": 0.53125
+    },
+    {
+      "epoch": 6,
+      "train_loss": 0.00660928087141197,
+      "val_exact": 0.58125
+    },
+    {
+      "epoch": 7,
+      "train_loss": 0.00486926800856652,
+      "val_exact": 0.51875
+    },
+    {
+      "epoch": 8,
+      "train_loss": 0.004439057681084451,
+      "val_exact": 0.5375
+    },
+    {
+      "epoch": 9,
+      "train_loss": 0.0034867105384667712,
+      "val_exact": 0.53125
+    },
+    {
+      "epoch": 10,
+      "train_loss": 0.00425752155453403,
+      "val_exact": 0.56875
+    }
+  ],
+  "trained_at": "2026-11-28T12:31:34"
+}

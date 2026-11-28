@@ -245,6 +245,82 @@ def load_templates(path: Path = TEMPLATES_PATH) -> dict[str, list[str]]:
 
 TEST_PROJECTS = {"P015", "P016", "P017", "P018", "P019", "P020"}
 
+# Names that exist only in training. Pairing them, and real names, with *any* attribute breaks
+# the shortcut "attribute X means project Y": the model has to read the name in the question.
+_SYN_FIRST = [
+    "Falcon",
+    "Granite",
+    "Lotus",
+    "Meadow",
+    "Nimbus",
+    "Onyx",
+    "Prism",
+    "Quill",
+    "Raven",
+    "Saffron",
+    "Talon",
+    "Umber",
+    "Vesper",
+    "Willow",
+    "Yarrow",
+    "Zephyr",
+    "Aspen",
+    "Birch",
+    "Comet",
+    "Dune",
+    "Echo",
+    "Flint",
+    "Garnet",
+    "Hazel",
+    "Iris",
+    "Jade",
+    "Kestrel",
+    "Lark",
+    "Maple",
+    "Opal",
+]
+_SYN_SECOND = [
+    "ledger",
+    "portal",
+    "gateway",
+    "sync",
+    "vault",
+    "search",
+    "billing",
+    "checkout",
+    "insights",
+    "alerts",
+    "console",
+    "pipeline",
+    "scheduler",
+    "export",
+    "mobile",
+    "access",
+    "reporting",
+    "inventory",
+    "onboarding",
+    "delivery",
+]
+
+
+def synthetic_projects(real: dict[str, str], n: int = 120, seed: int = 5) -> dict[str, str]:
+    rng = random.Random(seed)
+    real_names = {v.casefold() for v in real.values()}
+    real_first = {v.split()[0].casefold() for v in real.values()}
+    used_ids = set(real)
+    out: dict[str, str] = {}
+    while len(out) < n:
+        first = rng.choice(_SYN_FIRST)
+        name = f"{first} {rng.choice(_SYN_SECOND)}"
+        if first.casefold() in real_first or name.casefold() in real_names:
+            continue
+        pid = f"P{rng.randrange(100, 999)}"
+        if pid in used_ids or name in out.values():
+            continue
+        used_ids.add(pid)
+        out[pid] = name
+    return out
+
 
 def build_dataset(
     projects: dict[str, str],
@@ -255,7 +331,12 @@ def build_dataset(
     seed: int = 13,
 ) -> dict[str, list[Example]]:
     """Split by template *and* project: test examples use unseen templates on unseen
-    projects; validation uses seen templates on unseen projects."""
+    projects; validation uses seen templates on unseen projects.
+
+    The model is trained as an *extractor*: the project target is the name exactly as written
+    in the question (typos, lowercase, IDs, first word only), and deterministic code resolves
+    it to a real project. Training pairs names with random attributes and mixes in synthetic
+    names, so the project cannot be guessed from the attribute."""
     rng = random.Random(seed)
     split_templates: dict[str, set[str]] = {}
     for intent, ts in templates.items():
@@ -266,23 +347,34 @@ def build_dataset(
 
     train_pids = sorted(p for p in projects if p not in TEST_PROJECTS)
     test_pids = sorted(p for p in projects if p in TEST_PROJECTS)
+    synthetic = synthetic_projects(projects)
+    all_attributes = sorted(set(project_attribute.values()))
     base = datetime(2026, 8, 1, 9, 0)
 
-    def make(template: str, intent: str, pid: str) -> Example:
-        attr = project_attribute[pid]
+    def make(template: str, intent: str, pid: str, name: str, attr: str, label: str) -> Example:
         attr_text = rng.choice(ATTRIBUTE_PHRASES.get(attr, [attr]))
         date_text, date_norm = None, None
         if "{date}" in template:
             dt = base + timedelta(days=rng.randrange(0, 90), hours=rng.randrange(0, 10))
             date_text, date_norm = date_phrases(dt, rng)
-        q = template.format(
-            project=project_phrase(pid, projects[pid], rng), attribute=attr_text, date=date_text
-        )
+        span = project_phrase(pid, name, rng)
+        q = template.format(project=span, attribute=attr_text, date=date_text)
         if rng.random() < 0.3:
-            q = q.lower()
-        return Example(
-            q, target_string(projects[pid], attr, date_norm, intent), template, pid, intent
-        )
+            q, span = q.lower(), span.lower()
+        return Example(q, target_string(span, attr, date_norm, intent), template, label, intent)
+
+    def train_example(template: str, intent: str) -> Example:
+        if rng.random() < 0.5:
+            pid = rng.choice(train_pids)
+            name, label = projects[pid], pid
+        else:
+            pid = rng.choice(sorted(synthetic))
+            name, label = synthetic[pid], "-"
+        return make(template, intent, pid, name, rng.choice(all_attributes), label)
+
+    def eval_example(template: str, intent: str) -> Example:
+        pid = rng.choice(test_pids)
+        return make(template, intent, pid, projects[pid], project_attribute[pid], pid)
 
     splits: dict[str, list[Example]] = {"train": [], "validation": [], "test": []}
     for intent, ts in templates.items():
@@ -290,11 +382,11 @@ def build_dataset(
             held_out = t in split_templates[intent]
             for _ in range(per_template):
                 if held_out:
-                    splits["test"].append(make(t, intent, rng.choice(test_pids)))
+                    splits["test"].append(eval_example(t, intent))
                 else:
-                    splits["train"].append(make(t, intent, rng.choice(train_pids)))
+                    splits["train"].append(train_example(t, intent))
                     if rng.random() < 0.15:
-                        splits["validation"].append(make(t, intent, rng.choice(test_pids)))
+                        splits["validation"].append(eval_example(t, intent))
     # Questions about no known project teach the model to say so.
     for _ in range(len(splits["train"]) // 25):
         q = rng.choice(
@@ -317,7 +409,7 @@ def build_dataset(
 def save_dataset(splits: dict[str, list[Example]], out_dir: Path) -> None:
     out_dir.mkdir(parents=True, exist_ok=True)
     for name, rows in splits.items():
-        with (out_dir / f"parser_{name}.jsonl").open("w", encoding="utf-8") as fh:
+        with (out_dir / f"parser_{name}.jsonl").open("w", encoding="utf-8", newline="\n") as fh:
             for ex in rows:
                 fh.write(json.dumps(asdict(ex)) + "\n")
 

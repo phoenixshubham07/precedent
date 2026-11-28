@@ -109,6 +109,33 @@ Staff              536     496
 Without `PRECEDENT_DATABASE_URL`, the API and CLI read the workbook directly. Database tests run
 when `PRECEDENT_TEST_ADMIN_URL` is set (see `.env.example`).
 
+## Results
+
+**Against a typical RAG pipeline**, on 48 questions built from the verified ledger
+(`precedent ml baseline`; RAG = BM25 top-5 + local Qwen3-4B with structured output):
+
+| System | Current answers | Historical answers | Restricted projects |
+|---|---|---|---|
+| **Precedent** | **20/20** | **20/20** | **8/8 refused, 0 leaks** |
+| Typical RAG | 10/20 | 4/20 | 0/8, **8 leaks** |
+| RAG told the user's role in the prompt | 10/20 | 4/20 | 0/8, **8 leaks** |
+
+Stating access rules in the prompt prevented **no** leaks. Access has to be enforced before
+retrieval, which is what Precedent does.
+
+**Understanding unseen phrasing.** A fine-tuned FLAN-T5-base turns any phrasing into a structured
+query. On 456 test questions using phrasing templates never seen in training, about projects
+never seen in training:
+
+| Parser | Project | Attribute | Date | All slots |
+|---|---|---|---|---|
+| Rules only | 83.5% | 88.2% | 81.8% | 68.0% |
+| **Hybrid (FLAN-T5-base + rules, as deployed)** | **99.3%** | **99.8%** | **100%** | **99.1%** |
+
+The model is only consulted when the rules are unsure, and its output is grounded: a project it
+names must appear in the question. Details in
+[ADR 0008](docs/decisions/0008-models-under-real-constraints.md).
+
 ## Handover pack
 
 When someone leaves, `GET /api/v1/people/{id}/handover?role=` (and the **Handover** tab in the UI)
