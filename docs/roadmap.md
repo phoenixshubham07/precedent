@@ -1,82 +1,94 @@
 # Roadmap
 
-Ordered so that the benchmark score is secured first and each later milestone adds value on its
-own. If time runs out, everything already finished still works.
+Scope and exclusions are set in [ADR 0004](decisions/0004-product-scope.md). Work is in three
+tiers. **If time runs short, cut from the bottom of Tier 3 upwards.** Everything finished still
+works, because each feature sits beside the rule engine instead of inside it.
 
-## Milestones
+Hour estimates assume one person per lane and are only for planning.
 
-### M0: Foundation (done)
+## Tier 0: Foundation (done)
 
-- [x] Track chosen and data analysed ([ADR 0001](decisions/0001-choose-ps04.md), [data.md](data.md))
-- [x] Repository, package layout, dataset validation
-- [x] API skeleton, CLI, Dockerfile, Compose
-- [x] CI (lint, tests, container smoke test) and CD (GHCR image, releases)
-- [x] Documentation set
+- [x] Track chosen, data analysed ([ADR 0001](decisions/0001-choose-ps04.md), [data.md](data.md))
+- [x] Package layout, dataset validation, API skeleton, CLI
+- [x] Hardened Dockerfile, Compose
+- [x] CI (lint, tests, container smoke test) and CD (multi-arch GHCR image, SBOM, provenance, releases)
+- [x] Documentation set and ADRs
 
-### M1: Rule engine and benchmark (Checkpoint 2 core)
+## Tier 1: Core product
 
-- [ ] Graph model with typed edges
-- [ ] Rule engine (R1–R5), cycle-safe, with justifying paths
-- [ ] Assumptions from rules.md as named, switchable constants
-- [ ] `aftershock benchmark` command with F1 scoring
-- [ ] Golden tests for the scenarios in [evaluation.md](evaluation.md)
-- [ ] `POST /api/changes/analyze` endpoint
+| # | Item | Est. | Done when |
+|---|---|---|---|
+| 1.1 | Typed graph model; rule engine R1–R5 with justifying paths; rule assumptions as switchable constants | 3 h | Golden tests pass, including cycles and the Schema cases |
+| 1.2 | `aftershock benchmark`: batch run, CSV/JSON output, F1 scoring against a key | 1.5 h | Runs all 36 practice changes in under 1 s |
+| 1.3 | Versioned REST API `/api/v1`: analyse a change, list components and changes, get paths | 1.5 h | OpenAPI docs complete; invalid input returns 4xx with a message |
+| 1.4 | What-if mitigations: re-run with an edge softened (timeout, fallback, circuit breaker) or removed; rank by reduction in exposure weighted by criticality tier | 2 h | Top three mitigations shown for any change |
+| 1.5 | Rollout ordering for incompatible changes: expand/contract plan with consumers migrated in dependency order | 1 h | Ordered plan shown for any incompatible change |
+| 1.6 | Web UI: Cytoscape.js risk map, change picker, path highlight, component panel, mitigation list; colour-blind-safe colours with text labels | 5 h | The full demo flow works in the browser |
 
-### M2: Web UI
+## Tier 2: Differentiators
 
-- [ ] Interactive graph (Cytoscape.js): root, affected components coloured by risk, winning paths highlighted
-- [ ] Change picker (practice changes and custom input)
-- [ ] Per-component panel: risk, path, edge evidence, owner
-- [ ] Served by the API container
+| # | Item | Est. | Done when |
+|---|---|---|---|
+| 2.1 | Probabilistic layer: Beta priors per evidence class; Monte Carlo independent cascade; P(affected) with credible interval; expected impact = P × criticality | 3 h | Seeded runs reproducible; intervals shown in the UI |
+| 2.2 | Test planning: value of information per uncertain edge; greedy choice of a k-test budget | 2 h | Beats random edge choice on uncertainty reduction (reported) |
+| 2.3 | Pattern-based link prediction: features = same domain, type-pair frequency across domains, common neighbours, Adamic–Adar; logistic regression | 3 h | Masked-edge cross-validation ROC-AUC and precision@k reported against type-pair-frequency and random baselines; suspected edges shown separately, never in benchmark output |
+| 2.4 | Docker twin: one stub image; Compose generator for the affected subgraph; fault injection (stop, contract break, latency); OpenTelemetry to Jaeger; predicted vs observed; Beta update from observations | 6 h | One change replayed live; confusion matrix shown |
+| 2.5 | MCP server exposing `analyze_change`, `explain_component`, `suggest_tests`, listed for Docker MCP Toolkit | 1.5 h | An AI agent calls it and gets a blast radius before editing a service |
+| 2.6 | PR check: GitHub Action diffs OpenAPI specs with oasdiff, maps breaking changes to a change type, posts the blast radius as a PR comment | 2 h | Demo PR shows the comment |
+| 2.7 | Explainer via Docker Model Runner with template fallback | 1.5 h | Works with the model stopped |
 
-### M3: Probabilistic layer and test ranking
+## Tier 3: Cloud-native and operational polish
 
-- [ ] Beta priors per evidence class (documented and adjustable)
-- [ ] Monte Carlo cascade: P(affected) with credible intervals
-- [ ] Value-of-information ranking of uncertain edges
-- [ ] UI: probability bars and an ordered test plan
+| # | Item | Est. | Done when |
+|---|---|---|---|
+| 3.1 | Evidence fusion: ingest Compose files (`depends_on`, service hostnames in env), Kubernetes manifests (Service DNS names in env), traces; merge into evidence classes | 3 h | A sample stack's graph builds with evidence labels |
+| 3.2 | Reachability pruning: NetworkPolicies (or security-group style allow-lists) mark impossible edges; suspected edges that contradict them are dropped | 1.5 h | Shown on the sample stack |
+| 3.3 | Helm chart; CI job installs it on a kind cluster and smoke-tests it | 1.5 h | CI green |
+| 3.4 | Operability: `/metrics` (Prometheus), structured JSON logs with request IDs, OpenTelemetry on Aftershock itself | 1 h | Metrics scraped in the Compose stack |
+| 3.5 | Audit trail: SQLite store of analyses and twin runs; Markdown change-risk report export | 1.5 h | Report attachable to a change ticket |
+| 3.6 | Supply chain: image vulnerability scan gate in CI (Docker Scout or Trivy) | 0.5 h | CI fails on critical CVEs |
+| 3.7 | Docs site (MkDocs Material) published to GitHub Pages by CD; changelog from Conventional Commits | 1 h | Site live |
+| 3.8 | Scale test: synthetic 10,000-component graph, latency recorded | 0.5 h | Number in evaluation.md |
 
-### M4: Docker twin
+## Suggested lanes for four people
 
-- [ ] Stub service image (one image, configured by environment variables)
-- [ ] Compose generator for the affected subgraph
-- [ ] Fault injection: stop, contract break, latency
-- [ ] OpenTelemetry to Jaeger; observed-impact extraction
-- [ ] Predicted vs observed view; Beta update from observations
+| Lane | Items |
+|---|---|
+| Engine | 1.1 → 1.2 → 1.4 → 1.5 → 3.8 |
+| Interface | 1.3 → 1.6 → 2.7 → 3.5 |
+| ML | 2.1 → 2.2 → 2.3 |
+| Platform | 2.4 → 2.5 → 2.6 → 3.1 → 3.2 → 3.3 → 3.4 → 3.6 → 3.7 |
 
-### M5: Explainer and real-stack ingest
+With fewer people, merge lanes and drop Tier 3 first.
 
-- [ ] Docker Model Runner client with template fallback
-- [ ] `docker-compose.yml` ingestion (`depends_on`, hostnames in environment variables)
+## Submission checklist
 
-### M6: Submission
-
-- [ ] README, architecture and evaluation brought up to date with real numbers
-- [ ] Contribution and third-party disclosure complete
+- [ ] README, architecture and evaluation updated with measured numbers
+- [ ] Contributions and third-party disclosure complete
 - [ ] Tagged release `v1.0.0` (publishes the image and a GitHub Release)
-- [ ] Demo rehearsed twice end to end
+- [ ] Demo rehearsed twice end to end, including the unseen-input step
 
 ## Mapping to judging
 
 | Stage | Marks | What covers it |
 |---|---|---|
-| Checkpoint 1 | 10 | This documentation set, the system diagram, the rule interpretation and the open questions |
-| Checkpoint 2 | 20 | M1 working with tests and CI green; M2 started |
-| Functional completeness | 15 | M1 + M2 end to end |
-| Engineering quality | 15 | Tests, CI/CD, typed API, container hardening, ADRs |
-| Innovation | 10 | M3 + M4: quantified uncertainty, test ranking, verification against running containers |
-| Live benchmark | 10 | M1 rule engine and benchmark command |
-| Industry applicability | 5 | M5 ingestion of a real Compose file |
-| Reliability and security | 5 | Input validation, fallbacks, non-root read-only container, no data leaving the machine |
-| User experience | 5 | M2 |
-| Technical defence | 5 | rules.md, evaluation.md limitations, dev log |
+| Checkpoint 1 | 10 | Documentation, system diagram, rule interpretation, open questions, ADRs |
+| Checkpoint 2 | 20 | Tier 1 items 1.1–1.3 working with tests and CI green; UI started |
+| Functional completeness | 15 | Tier 1 end to end |
+| Engineering quality | 15 | Tests, CI/CD, versioned API, hardened container, ADRs, Helm chart |
+| Innovation | 10 | Tier 2: calibrated uncertainty, test planning, link prediction, twin verification, MCP guardrail for AI agents, PR check |
+| Live benchmark | 10 | 1.1 and 1.2 |
+| Industry applicability | 5 | PR check, evidence fusion from real artefacts, change-risk report |
+| Reliability and security | 5 | Input validation, fallbacks, non-root read-only container, CVE gate, local-only data |
+| User experience | 5 | 1.6 |
+| Technical defence | 5 | rules.md, evaluation.md, ADR 0004's "not built" table, dev log |
 
 ## Demo plan (8 minutes)
 
 | Time | Segment |
 |---|---|
 | 1 min | Problem: a small change breaking services nobody knew depended on it |
-| 1 min | Architecture: the four layers and the system diagram |
-| 3 min | Live: CH013 on the risk map; probabilities and test plan; twin run comparing predicted with observed |
-| 1 min | Unseen test: run the jury's inputs through `aftershock benchmark` |
+| 1 min | Architecture diagram: layers, evidence sources, surfaces |
+| 3 min | Live: CH013 on the risk map → probabilities and test plan → best mitigation shrinks the blast radius → twin replay, predicted vs observed → an AI agent asking via MCP before it edits code |
+| 1 min | Unseen test: the jury's inputs through `aftershock benchmark` |
 | 2 min | Questions |

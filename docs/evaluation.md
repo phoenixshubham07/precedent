@@ -48,6 +48,24 @@ Probabilities are checked against outcomes from Docker twin runs, not against th
 - **Value-of-information check:** after testing the top-ranked edge, total uncertainty should fall
   by more than after testing a randomly chosen uncertain edge.
 
+## Link prediction (planned, item 2.3)
+
+- **Protocol:** masked-edge cross-validation. Hide a random 20% of known edges, train on the
+  rest, and score held-out edges against an equal number of sampled non-edges. Repeat over
+  several seeds and report mean ± standard deviation.
+- **Metrics:** ROC-AUC, average precision, precision@k.
+- **Baselines:** random scoring; type-pair frequency alone. The model ships only if it beats
+  both.
+- **Stated limitation:** the synthetic graph was generated with templates, so good scores show
+  the model picks up architecture patterns. They do not show how it would perform on a real
+  company's graph.
+
+## What-if mitigations (planned, item 1.4)
+
+For each practice change, report blast radius and criticality-weighted exposure before and after
+the top-ranked mitigation. The check is that the ranking agrees with brute-force re-evaluation
+of every candidate.
+
 ## Reliability tests
 
 - Malformed or incomplete workbook: startup fails with a named error; `/ready` returns 503.

@@ -5,6 +5,33 @@ the reasoning, and anything learned. Newest entries first.
 
 ---
 
+## 2026-11-28: Scope expanded to product grade
+
+**Goal.** The product should look and behave as if a company shipped it, with credible
+cloud-native and ML depth.
+
+**Structural analysis.** A second pass over the dependency graph found strong recurring patterns:
+83% of edges stay within a domain, 22 type pairs recur in three or more domains, and only six
+component types ever act as providers. That makes missing-dependency prediction a well-posed,
+measurable task. Added to [data.md](data.md).
+
+**Scope decision.** Recorded in [ADR 0004](decisions/0004-product-scope.md), including a table of
+what we deliberately do not build (GNNs, LLM fine-tuning, telemetry models, real cloud deployment,
+operator, SSO) and why. Additions by tier:
+
+- Tier 1: what-if mitigations ranked by criticality-weighted exposure; expand/contract rollout
+  ordering; versioned API.
+- Tier 2: cross-validated link prediction; greedy test-budget selection; MCP server for AI coding
+  agents; PR check driven by OpenAPI diffs (oasdiff).
+- Tier 3: evidence fusion from Compose, Kubernetes manifests and traces; NetworkPolicy
+  reachability pruning; Helm chart on kind in CI; metrics and structured logs; audit trail with
+  change-risk reports; CVE gate; docs site; scale test.
+
+**Docs updated.** Roadmap rewritten as tiers with estimates, parallel lanes and a cut order.
+Architecture diagram now shows evidence sources, change intake and the four surfaces.
+
+---
+
 ## 2026-11-28: Track selection, data analysis, project foundation
 
 **Track choice.** Reviewed all four challenges in the INNOVEDAM 2026 challenge book and all seven

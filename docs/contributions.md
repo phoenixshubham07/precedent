@@ -41,6 +41,13 @@ Commit history is the detailed record of who did what.
 | Planned: Pumba, Toxiproxy | Fault injection in the Docker twin |
 | Planned: Docker Model Runner and a local open-weight model | Explanation text |
 | Planned: Cytoscape.js | Graph visualisation in the UI |
+| Planned: scikit-learn | Link-prediction model and evaluation |
+| Planned: oasdiff | OpenAPI breaking-change detection for the PR check |
+| Planned: Model Context Protocol Python SDK | MCP server for AI agents |
+| Planned: Testcontainers for Python | Docker twin integration tests |
+| Planned: Helm, kind | Kubernetes packaging and CI smoke test |
+| Planned: Docker Scout or Trivy | Image vulnerability scanning |
+| Planned: MkDocs Material | Documentation site |
 
 ## AI assistance
 

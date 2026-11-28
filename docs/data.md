@@ -48,6 +48,25 @@ graph is uncertain, which is why the probabilistic layer and test ranking matter
   components per practice change, but CH013 (S006 identity-queue unavailable) reaches 22. The UI
   must handle both a single affected service and a large fan-out.
 
+## Structural regularity (2026-11-28, second pass)
+
+The dependency graph follows recurring architecture patterns, which makes missing-edge
+prediction a well-posed learning task:
+
+- **83% of edges stay within one domain** (89 of 107).
+- **36 distinct (consumer type, provider type) pairs**, of which 22 recur in three or more
+  domains. Reporting→Policy and Adapter→API appear in all six domains.
+- **Only six types ever act as providers:** Policy (20 edges), Database (19), API (18), Cache (17),
+  Adapter (17), Queue (16). Gateways, Workers, Schedulers and Reporting components are pure
+  consumers.
+
+These patterns are the features for the link-prediction model (see
+[evaluation.md](evaluation.md), "Link prediction").
+
+Telemetry by edge strength, for completeness: Unknown edges show a higher Retry share (26 of 53,
+49%) than Hard (30%) or Soft (33%) edges, but the sample is small and latency means are identical
+(about 410 ms). We report this and do not model it.
+
 ## Conventions
 
 - Timestamps are ISO local time (IST). Durations are minutes.

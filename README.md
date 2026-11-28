@@ -20,70 +20,95 @@ honest statement of uncertainty, not a promise that nothing will fail.
 
 ## How it works
 
-Aftershock answers one question in four layers. Each layer is independent and each one can be
-checked on its own.
+| Question | How Aftershock answers it |
+|---|---|
+| **What is exposed, how badly, and why?** | A rule engine implements the published propagation rules exactly as a cycle-safe widest-path search. Every risk label comes with the dependency path that justifies it. |
+| **How sure are we?** | Each dependency carries a Bayesian belief set by its evidence. Monte Carlo cascades give the probability each component is affected, with an interval. |
+| **What might we be missing?** | A small, cross-validated link-prediction model flags likely dependencies that are not on record, using architecture patterns that repeat across domains. |
+| **What should we test first?** | Tests are ranked by value of information: how much each one would reduce uncertainty over the blast radius. |
+| **How do we make it safer?** | What-if analysis ranks mitigations (timeouts, fallbacks, decoupling) by how much they shrink exposure, and produces a rollout order for incompatible changes. |
+| **Does the prediction hold up?** | A Docker twin replays the change against real containers, traces what actually breaks, and feeds the result back into the beliefs. |
 
-| Layer | Question it answers | Method |
-|---|---|---|
-| 1. Rule engine | Which components are exposed, at what risk level, and why? | Widest-path fixpoint over the typed dependency graph, implementing the published rules R1–R5 exactly. Cycle-safe. Every label comes with the path that justifies it. |
-| 2. Probabilistic layer | How sure are we? | Each edge carries a Beta belief about whether a failure propagates along it, set from its evidence class. Monte Carlo cascades give P(affected) with confidence intervals. |
-| 3. Test ranking | What should we test first? | Value of information: for each uncertain edge, the expected reduction in uncertainty over the blast radius if that edge were tested. |
-| 4. Docker twin | Does the prediction hold up? | Generate a Compose stack of stub services for the affected subgraph, inject the change (stop a container, break a contract, add latency), collect traces, and compare predicted with observed impact. Observations update the edge beliefs. |
-
-A local LLM served by Docker Model Runner turns computed paths into readable explanations and test
-plans. It never assigns risk; layer 1 does.
+Aftershock reaches engineers where changes happen: a **web UI**, a **CLI**, a **pull-request
+check** that reads OpenAPI diffs, and an **MCP server** so AI coding agents can check the blast
+radius before they edit a service. A local LLM (Docker Model Runner) writes explanations from
+computed facts; it never assigns risk.
 
 ```mermaid
 flowchart LR
-  subgraph IN["Inputs"]
-    WB["PS-04 workbook<br/>components, dependencies,<br/>telemetry, changes"]
-    DC["Real docker-compose.yml<br/>(optional)"]
-    CH["Proposed change<br/>component + change type"]
+  subgraph SRC["Evidence sources"]
+    WB["PS-04 workbook"]
+    DC["Compose files"]
+    K8S["Kubernetes manifests<br/>+ NetworkPolicies"]
+    TRC["Traces"]
+  end
+
+  subgraph INTAKE["Change intake"]
+    MAN["Component + change type"]
+    DIFF["OpenAPI diff<br/>(oasdiff)"]
   end
 
   subgraph CORE["Analysis engine"]
-    ING["Ingest and validate"]
+    ING["Ingest, validate,<br/>fuse evidence"]
     G[("Typed dependency graph")]
-    RE["1. Rule engine<br/>labels + justifying paths"]
+    LP["Link prediction<br/>suspected missing edges"]
+    RE["1. Rule engine<br/>labels + paths"]
     PR["2. Probabilistic layer<br/>P(affected) with CI"]
-    VOI["3. Test ranking<br/>value of information"]
+    VOI["3. Test plan<br/>value of information"]
+    MIT["What-if mitigations<br/>+ rollout order"]
   end
 
   subgraph TWIN["4. Docker twin"]
     GEN["Compose generator"]
-    STUB["Stub service containers"]
+    STUB["Stub containers"]
     FI["Fault injector"]
     OT["OpenTelemetry + Jaeger"]
     OBS["Predicted vs observed"]
   end
 
+  subgraph SURF["Surfaces"]
+    UI["Web UI"]
+    CLI["CLI + benchmark"]
+    PRC["PR check<br/>GitHub Action"]
+    MCP["MCP server<br/>for AI agents"]
+  end
+
+  API["REST API /api/v1"]
   EXP["Explainer<br/>Docker Model Runner"]
-  API["FastAPI"]
-  UI["Web UI: risk map"]
-  BM["Benchmark CLI"]
+  DB[("Audit trail<br/>SQLite")]
 
   WB --> ING
   DC --> ING
+  K8S --> ING
+  TRC --> ING
   ING --> G
+  G --> LP
+  MAN --> RE
+  DIFF --> RE
   G --> RE
-  CH --> RE
-  G --> PR
   RE --> PR
+  LP -. "suspected edges<br/>(never in labels)" .-> PR
   PR --> VOI
+  RE --> MIT
   RE --> GEN --> STUB
   FI --> STUB
   STUB --> OT --> OBS
-  OBS -- "evidence updates edge beliefs" --> PR
+  OBS -- "updates edge beliefs" --> PR
   RE --> API
   PR --> API
   VOI --> API
+  MIT --> API
   OBS --> API
   API <--> EXP
+  API --> DB
   API --> UI
-  RE --> BM
+  API --> CLI
+  API --> PRC
+  API --> MCP
 ```
 
-Details, data model and design decisions: [docs/architecture.md](docs/architecture.md).
+Details, data model, deployment and design decisions: [docs/architecture.md](docs/architecture.md).
+Scope, and what we deliberately do not build: [ADR 0004](docs/decisions/0004-product-scope.md).
 
 ## Quickstart
 

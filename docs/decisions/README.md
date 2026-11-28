@@ -9,3 +9,4 @@ edit an accepted decision; supersede it with a new record instead.
 | [0001](0001-choose-ps04.md) | Compete in PS-04 "Before It Breaks" |
 | [0002](0002-deterministic-core.md) | The rule engine is the single source of truth for risk labels |
 | [0003](0003-local-llm-for-explanations-only.md) | A local LLM writes explanations only |
+| [0004](0004-product-scope.md) | Product scope, and what we deliberately do not build |
