@@ -5,23 +5,30 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Precedent</title>
   <meta name="description" content="Organizational memory that knows what was decided, when, why, and who may know it.">
+  <link rel="preload" href="fonts/source-serif-4-latin-600-normal.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="fonts/ibm-plex-sans-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="app.css">
 </head>
 <body>
-  <header class="topbar">
-    <div class="brand">
-      <span class="logo" aria-hidden="true">§</span>
+  <header class="masthead">
+    <div class="wordmark">
+      <span class="mark" aria-hidden="true">§</span>
       <div>
         <h1>Precedent</h1>
         <p class="tagline">What was decided, when, why, and who may know.</p>
       </div>
     </div>
+    <nav class="views" role="tablist" aria-label="View">
+      <button type="button" role="tab" id="tab-decisions" aria-selected="true">Decisions</button>
+      <button type="button" role="tab" id="tab-catchup" aria-selected="false">Catch up</button>
+      <button type="button" role="tab" id="tab-handover" aria-selected="false">Handover</button>
+    </nav>
     <div class="controls">
       <div class="field">
-        <span class="label" id="role-label">Viewing as</span>
+        <span class="label" id="role-label">Reading as</span>
         <div class="segmented" role="radiogroup" aria-labelledby="role-label" id="roles"></div>
       </div>
-      <label class="field">
+      <label class="field" id="asof-field">
         <span class="label">As of</span>
         <span class="asof-row">
           <input type="datetime-local" id="asof" step="60">
@@ -32,14 +39,18 @@
   </header>
 
   <div class="layout">
-    <nav class="sidebar" aria-label="Navigation">
-      <div class="tabs" role="tablist" aria-label="View">
-        <button type="button" role="tab" id="tab-decisions" aria-selected="true">Decisions</button>
-        <button type="button" role="tab" id="tab-handover" aria-selected="false">Handover</button>
-      </div>
+    <nav class="index" aria-label="Register">
       <div id="nav-decisions">
-        <h2 class="section-title">Projects</h2>
+        <h2 class="section-title">Register</h2>
         <ul id="projects" class="project-list"></ul>
+      </div>
+      <div id="nav-catchup" hidden>
+        <h2 class="section-title">You were away</h2>
+        <form id="catchup-form" class="window" autocomplete="off">
+          <label class="field"><span class="label">From</span><input type="datetime-local" id="since" step="60" required></label>
+          <label class="field"><span class="label">Back on</span><input type="datetime-local" id="back" step="60"></label>
+          <p class="hint">Leave "Back on" empty for now. Only decisions you may read are compared.</p>
+        </form>
       </div>
       <div id="nav-handover" hidden>
         <h2 class="section-title">Who is leaving?</h2>
@@ -47,41 +58,64 @@
       </div>
     </nav>
 
-    <main class="content">
-      <div id="view-handover" hidden>
-        <section id="handover" class="card" aria-live="polite">
-          <p class="empty">Pick a person to see what they leave behind.</p>
+    <main class="folio">
+      <div id="view-decisions" class="stack">
+        <form id="ask-form" class="ask" autocomplete="off">
+          <label for="question" class="visually-hidden">Ask a question</label>
+          <input id="question" type="text"
+                 placeholder="Ask about a decision, e.g. why did the Atlas checkout release window change?">
+          <label class="toggle" title="A local LLM rewrites the answer; it is shown only if every sentence is verified against the cited records"><input type="checkbox" id="rewrite"> Plain English (verified)</label>
+          <button type="submit" class="primary">Ask</button>
+        </form>
+        <p id="parse-note" class="note" hidden></p>
+
+        <section id="answer" class="ruling" aria-live="polite">
+          <p class="empty">Pick a project from the register, or ask a question.</p>
+        </section>
+
+        <section class="sheet" id="evidence-card" hidden>
+          <header class="sheet-head">
+            <h2>What a search would have shown you</h2>
+            <p class="hint">Every record you may read that states a value for this decision, oldest first.</p>
+          </header>
+          <div id="evidence"></div>
+        </section>
+
+        <section class="sheet" id="drift-card" hidden>
+          <header class="sheet-head">
+            <h2>Still in circulation</h2>
+            <p class="hint">Written after the decision, yet saying something else. Their authors may be working from the old answer.</p>
+          </header>
+          <div id="drift"></div>
+        </section>
+
+        <section class="sheet" id="timeline-card" hidden>
+          <header class="sheet-head">
+            <h2>Time travel</h2>
+            <p class="hint">Drag the slider or click a record to see what was true at that moment.</p>
+          </header>
+          <div id="timeline"></div>
+        </section>
+
+        <section class="sheet" id="compare-card" hidden>
+          <header class="sheet-head">
+            <h2>Same question, other readers</h2>
+            <p class="hint">Access is enforced before retrieval: each role receives only the records it may read. You only ever see roles with your access or less.</p>
+          </header>
+          <div id="compare" class="compare"></div>
         </section>
       </div>
-      <div id="view-decisions" class="stack">
-      <form id="ask-form" class="ask" autocomplete="off">
-        <label for="question" class="visually-hidden">Ask a question</label>
-        <input id="question" type="text"
-               placeholder="Ask about a decision, e.g. “What is the approved release window for Atlas checkout, and why did it change?”">
-        <label class="toggle" title="A local LLM rewrites the answer; it is shown only if every sentence is verified against the sources"><input type="checkbox" id="rewrite"> Plain English (verified)</label>
-        <button type="submit" class="primary">Ask</button>
-      </form>
-      <p id="parse-note" class="note" hidden></p>
 
-      <section id="answer" class="card" aria-live="polite">
-        <p class="empty">Pick a project or ask a question.</p>
-      </section>
+      <div id="view-catchup" hidden>
+        <section id="catchup" class="sheet" aria-live="polite">
+          <p class="empty">Pick the date you were away from.</p>
+        </section>
+      </div>
 
-      <section class="card" id="timeline-card" hidden>
-        <div class="card-head">
-          <h2 class="card-title">Time travel</h2>
-          <p class="hint">Drag the slider, or click a record, to see what was true at that moment.</p>
-        </div>
-        <div id="timeline"></div>
-      </section>
-
-      <section class="card" id="compare-card" hidden>
-        <div class="card-head">
-          <h2 class="card-title">What roles with your access or less would see</h2>
-          <p class="hint">Access is enforced before retrieval: each role only ever receives the records it may read. You can never see what a more privileged role sees.</p>
-        </div>
-        <div id="compare" class="compare"></div>
-      </section>
+      <div id="view-handover" hidden>
+        <section id="handover" class="sheet" aria-live="polite">
+          <p class="empty">Pick a person to see what they leave behind.</p>
+        </section>
       </div>
     </main>
   </div>

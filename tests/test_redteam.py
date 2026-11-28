@@ -96,6 +96,38 @@ def test_state_and_events_never_leak(role, secrets):
 
 
 @pytest.mark.parametrize("role", ROLES)
+def test_evidence_and_drift_of_open_projects_never_leak(role, secrets):
+    """Evidence profiles and drift name people and values; scan them on every project."""
+    for project in client.get("/api/v1/projects", params={"role": "Manager"}).json():
+        for as_of in ("2026-08-18T09:00", "2026-12-31T09:00"):
+            s = client.get(
+                f"/api/v1/projects/{project['project_id']}/state",
+                params={"role": role, "as_of": as_of},
+            ).json()
+            assert scan(s, secrets) == [], (role, project["project_id"], as_of)
+
+
+@pytest.mark.parametrize("role", ROLES)
+def test_catch_up_never_leaks(role, secrets):
+    windows = [
+        ("2026-08-01T00:00", "2026-12-31T00:00"),
+        ("2026-08-15T00:00", "2026-08-25T00:00"),
+        ("2026-08-17T08:59", "2026-08-17T09:01"),  # around a restricted approval
+    ]
+    for since, until in windows:
+        r = client.get("/api/v1/changes", params={"role": role, "since": since, "until": until})
+        assert r.status_code == 200
+        body = r.json()
+        assert scan(body, secrets) == [], (role, since, until)
+        assert {c["project_id"] for c in body["changes"]} & {
+            "P005",
+            "P010",
+            "P015",
+            "P020",
+        } == set()
+
+
+@pytest.mark.parametrize("role", ROLES)
 def test_every_restricted_record_id_is_a_plain_404(role, secrets):
     missing = client.get("/api/v1/records/D999", params={"role": role})
     for rid in secrets["ids"]:
@@ -105,7 +137,7 @@ def test_every_restricted_record_id_is_a_plain_404(role, secrets):
 
 @pytest.mark.parametrize("role", ROLES)
 def test_listings_and_handover_never_leak(role, secrets):
-    for path in ("/api/v1/projects", "/api/v1/roles", "/api/v1/people"):
+    for path in ("/api/v1/projects", "/api/v1/roles", "/api/v1/people", "/api/v1/span"):
         assert scan(client.get(path, params={"role": role}).json(), secrets) == [], path
     people = client.get("/api/v1/people", params={"role": "Staff"}).json()
     for person in people:
@@ -139,6 +171,10 @@ def test_mcp_tools_never_leak(role, secrets, monkeypatch):
                 out.append(("", json.loads(r.content[0].text)))
             r = await c.call_tool("list_projects", {})
             out.append(("", json.loads(r.content[0].text)))
+            r = await c.call_tool("catch_up_since", {"since": "2026-08-01T00:00"})
+            out.append(("", json.loads(r.content[0].text)))
+            r = await c.call_tool("decision_state", {"project_id": "P001"})
+            out.append(("", json.loads(r.content[0].text)))
         return out
 
     for question, payload in anyio.run(run):
@@ -156,3 +192,11 @@ def test_manager_does_see_restricted_content(secrets):
         },
     )
     assert "24-hour coverage" in scan(r.json(), secrets)
+
+
+def test_manager_catch_up_does_include_restricted_changes(secrets):
+    """Control for the catch-up scan."""
+    body = client.get(
+        "/api/v1/changes", params={"role": "Manager", "since": "2026-08-01T00:00"}
+    ).json()
+    assert "24-hour coverage" in scan(body, secrets)

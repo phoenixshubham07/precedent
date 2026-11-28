@@ -37,10 +37,15 @@ Commit history is the detailed record of who did what.
 | Qwen3-4B (via Ollama) | Apache 2.0 | Training-template generation and the RAG baseline (used) |
 | Vectara HHEM-2.1-open | Apache 2.0 | Sentence-level verification of rewrites (used; loaded without remote code) |
 | Qwen3-4B (via Ollama) | Apache 2.0 | Plain-English rewriting (used) |
-| Qwen3-Embedding-0.6B | Apache 2.0 | Dense retrieval |
-| BAAI bge-reranker-v2-m3 | Apache 2.0 | Reranking |
-| MoritzLaurer deberta-v3-large-zeroshot-v2.0 | MIT | Zero-shot act classification |
-| Vectara HHEM-2.1-open | Apache 2.0 | Sentence-level answer verification |
+| Qwen3-Embedding-0.6B, BAAI bge-reranker-v2-m3 | Apache 2.0 | Hybrid retrieval (planned, not used) |
+| MoritzLaurer deberta-v3-large-zeroshot-v2.0 | MIT | Learned act classification (planned, not used) |
+
+## Fonts (bundled with the web UI)
+
+| Font | License | Source |
+|---|---|---|
+| Source Serif 4 (Adobe) | SIL OFL 1.1 | Fontsource; licence text in `src/precedent/web/fonts/` |
+| IBM Plex Sans, IBM Plex Mono (IBM) | SIL OFL 1.1 | Fontsource; licence text in `src/precedent/web/fonts/` |
 
 ## Tools and services
 

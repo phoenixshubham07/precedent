@@ -18,6 +18,27 @@ def test_ui_is_served_without_external_assets():
         assert "http://" not in text and "https://" not in text
 
 
+def test_bundled_fonts_are_served_with_their_licences():
+    css = client.get("/app.css").text
+    fonts = [part.split('")')[0] for part in css.split('url("')[1:]]
+    assert len(fonts) == 8
+    for font in fonts:
+        r = client.get(f"/{font}")
+        assert r.status_code == 200 and r.content[:4] == b"wOF2", font
+    for licence in ("OFL-IBM-Plex.txt", "OFL-Source-Serif-4.txt"):
+        assert "SIL Open Font License" in client.get(f"/fonts/{licence}").text
+
+
+def test_span_endpoint_is_role_scoped():
+    assert client.get("/api/v1/span", params={"role": "External"}).json() == {
+        "first": None,
+        "last": None,
+    }
+    staff = client.get("/api/v1/span", params={"role": "Staff"}).json()
+    manager = client.get("/api/v1/span", params={"role": "Manager"}).json()
+    assert staff["first"] == "2026-08-04T09:00" and staff["last"] <= manager["last"]
+
+
 def test_ui_never_renders_api_text_as_html():
     js = client.get("/app.js").text
     assert "innerHTML" not in js and "outerHTML" not in js and "insertAdjacentHTML" not in js

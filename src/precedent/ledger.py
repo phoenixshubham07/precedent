@@ -163,12 +163,7 @@ class Ledger:
         if not existing:
             return state
 
-        claims = [
-            self.claims[r.record_id]
-            for r in existing
-            if r.record_id in self.claims
-            and self._attribute_of(self.claims[r.record_id], project_attrs) == attribute
-        ]
+        claims = self._claims_about(existing, project_id, attribute)
 
         # Only approved documents decide. A chat message saying "X was approved" is
         # hearsay, and a document's status metadata outranks its wording.
@@ -290,6 +285,30 @@ class Ledger:
         state.confidence = round(max(0.0, min(1.0, score)), 2)
         state.confidence_reasons = why
         return state
+
+    def _claims_about(
+        self, existing: list[Record], project_id: str, attribute: str | None
+    ) -> list[Claim]:
+        project_attrs = self.attributes.get(project_id, [])
+        return [
+            self.claims[r.record_id]
+            for r in existing
+            if r.record_id in self.claims
+            and self._attribute_of(self.claims[r.record_id], project_attrs) == attribute
+        ]
+
+    def evidence(self, state: DecisionState) -> list[Claim]:
+        """Every claim that states a value for the decision behind `state`, under the same
+        limits as the resolution: records the role may read, stamped no later than
+        `state.as_of`. A refused or unknown project has no evidence."""
+        if state.status in {Status.ACCESS_DENIED, Status.UNKNOWN_PROJECT}:
+            return []
+        if not self.corpus.can_open_project(state.role, state.project_id):
+            return []
+        readable = self.corpus.visible(state.role, self.corpus.by_project.get(state.project_id, []))
+        existing = [r for r in readable if r.timestamp is not None and r.timestamp <= state.as_of]
+        claims = self._claims_about(existing, state.project_id, state.attribute)
+        return sorted((c for c in claims if c.value), key=lambda c: (c.at, c.record.record_id))
 
     @staticmethod
     def _exists(record_id: str, readable: list[Record], as_of: datetime) -> bool:

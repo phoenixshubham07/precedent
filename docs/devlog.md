@@ -4,6 +4,42 @@ A dated record of what was done and why. Newest entries first.
 
 ---
 
+## 2026-11-28: Evidence, drift, catch-up, and a redesigned UI
+
+**Why.** The answer alone undersells the problem. Measured across the dataset: 240 records state
+a decision value, 40 of them match the decision in force, and on all 20 projects the newest
+value-stating record is a wrong one. 80 records contradicted a decision after it was made. Those
+numbers are the pain point, so the product now shows them.
+
+**Built** (`insights.py`, ADR 0009): an evidence profile that ranks every value statement against
+the decision in force; drift, which lists records written after a change that still contradict
+it; and catch-up, which compares every visible decision between two dates. Exposed through the
+API (`/state`, `/ask`, new `/changes` and `/span`), the CLI (`precedent catchup`), MCP
+(`catch_up_since`, `decision_state`) and the UI. The ledger gained one method, `evidence()`, that
+reuses the resolution's access and time filters, so the views cannot see more than the answer.
+
+**UI.** Rebuilt as a register: serif for decisions, monospace for record IDs and times, paper and
+ink, hairline rules. Colour is used only for meaning. Fonts are bundled for offline demos. New
+panels: "What a search would have shown you", "Still in circulation" (with a correction notice
+generated from ledger fields, never from a model), and a Catch up view.
+
+**Found while reviewing screenshots, all fixed and tested.**
+
+- Layout classes (`display: flex`) overrode the `hidden` attribute, so the decisions view stayed
+  visible under Catch up. A global `[hidden]` rule fixes it; a browser test asserts it.
+- Record chips with the `primary` class inherited the Ask button's ink background.
+- The phone layout scrolled horizontally by 3,594 px: the grid's `1fr` column grew to the
+  register's min-content width. `minmax(0, 1fr)` fixes it; a browser test checks all tabs at
+  390 px.
+
+**Tests.** 25 new (insights, API, CLI, MCP), red-team extended to evidence, drift, catch-up and the
+span endpoint on both backends, 5 new browser tests.
+
+**Docs.** The README diagram showed an NLI classifier and hybrid retrieval, which are not built.
+It now shows what is.
+
+---
+
 ## 2026-11-28: Verified rewriting (roadmap 10)
 
 **Verifier.** HHEM-2.1-open, a FLAN-T5-based hallucination detector. Its published code needs
