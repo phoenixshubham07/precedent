@@ -129,6 +129,14 @@ s {{ color: #f87171; }}
 .ev.bad .dot {{ background: #ef4444; border-color: #ef4444; }}
 .ev.bad .val {{ color: #f87171; }}
 .ev.old .val {{ color: #7d8aa1; text-decoration: line-through; }}
+.lane {{ font-family: JB; font-size: 20px; letter-spacing: .14em; text-transform: uppercase; color: #94a3b8;
+         margin: 40px 0 0; display: flex; align-items: center; gap: 14px; }}
+.lane b {{ color: #fff; font-weight: 500; }}
+.flow.tight {{ margin-top: 16px; }}
+.flow.tight .st {{ padding: 24px 24px 22px; }}
+.flow.tight .t {{ font-size: 28px; margin: 10px 0 8px; }}
+.flow.tight .d {{ font-size: 21px; }}
+.flow .st.hl {{ border-color: #3b82f6; background: #0b1424; }}
 .mkt {{ position: relative; width: 620px; height: 620px; }}
 .mkt div {{ position: absolute; left: 0; bottom: 0; border: 1px solid #334155; padding: 22px 24px; }}
 .mkt .tam {{ width: 620px; height: 620px; background: #05070c; }}
@@ -141,7 +149,7 @@ s {{ color: #f87171; }}
 """
 
 
-TOTAL = 16
+TOTAL = 17
 
 
 def foot(n: int, label: str) -> str:
@@ -157,7 +165,7 @@ SLIDES = [
   <h1 style="margin-top:70px"><span class="dim">Search finds what was said.</span><br>Precedent knows what was decided.</h1>
   <p class="lead">Companies make decisions in documents, chats and meetings. Later, nobody knows which one is the real
     answer. Precedent finds the official answer, shows the proof, and only shows you what you are allowed to see.</p>
-  <div class="foot"><span>INNOVEDAM 2026 · Track PS-01 "The Missing Context"</span><span>Team Netrunners</span><span>01 / 16</span></div>
+  <div class="foot"><span>INNOVEDAM 2026 · Track PS-01 "The Missing Context"</span><span>Team Netrunners</span><span>01 / 17</span></div>
 </section>""",
     # 2 One question
     f"""
@@ -356,7 +364,30 @@ SLIDES = [
   </table>
   {foot(12, "Anyone can re-run every number from our code")}
 </section>""",
-    # 13 How it's built
+    # 13 Search and backend
+    f"""
+<section class="slide">
+  <div class="k">Under the hood: the backend and search</div>
+  <h2 style="font-size:62px">What happens when you press <span class="good">Ask</span> or <span class="good">Search</span>.</h2>
+  <div class="lane"><b>When you ask a question</b></div>
+  <div class="flow tight">
+    <div class="st"><div class="num">1 · WEBSITE</div><div class="t">You ask</div><div class="d">The page sends your question and your role to our server.</div></div>
+    <div class="st"><div class="num">2 · SERVER</div><div class="t">Who are you?</div><div class="d">FastAPI (Python) gets your role from your login (in the demo: the role you picked), never from the question.</div></div>
+    <div class="st hl"><div class="num">3 · DATABASE</div><div class="t">Only your rows</div><div class="d">PostgreSQL hands over only the records your role may read.</div></div>
+    <div class="st"><div class="num">4 · RECORD BOOK</div><div class="t">Pick the answer</div><div class="d">Understands the question, replays the decisions, finds the official one.</div></div>
+    <div class="st"><div class="num">5 · BACK TO YOU</div><div class="t">Answer + proof</div><div class="d">The answer, why it changed, and the record IDs that prove it.</div></div>
+  </div>
+  <div class="lane"><b>When you search with words</b></div>
+  <div class="flow tight">
+    <div class="st"><div class="num">1 · YOU TYPE</div><div class="t">&ldquo;Friday 20:00&rdquo;</div><div class="d">Any words, like a normal search box.</div></div>
+    <div class="st hl"><div class="num">2 · ONLY YOUR ROWS</div><div class="t">Search your records only</div><div class="d">Built fresh for your role, so secret records can&rsquo;t even affect the ranking.</div></div>
+    <div class="st"><div class="num">3 · RANK</div><div class="t">Best matches first</div><div class="d">BM25, the classic way search engines score how well words match.</div></div>
+    <div class="st"><div class="num">4 · LABEL</div><div class="t">Trust or not?</div><div class="d">Each result is tagged: <b class="good">official</b>, <b>replaced</b>, <b class="amber">never approved</b> or <b>old</b>.</div></div>
+  </div>
+  <p class="lead" style="font-size:29px;margin-top:40px">A normal search shows you the matches. <b>Ours also tells you which ones to believe.</b></p>
+  {foot(13, "Python · FastAPI · PostgreSQL (in Docker)")}
+</section>""",
+    # 14 How it's built
     f"""
 <section class="slide">
   <div class="k">How it is built</div>
@@ -372,9 +403,9 @@ SLIDES = [
   </div>
   <p class="lead" style="font-size:31px;margin-top:64px">Everything runs on one laptop. The database runs in <b>Docker</b>, the AI runs on the
     <b>graphics card</b>, and Qwen3 runs through <b>Ollama</b>. The same code is also live on <b>Vercel</b> (without the AI) for anyone to try.</p>
-  {foot(13, "Free, open-source tools")}
+  {foot(14, "Free, open-source tools")}
 </section>""",
-    # 14 Market
+    # 15 Market
     f"""
 <section class="slide">
   <div class="k">The market</div>
@@ -396,9 +427,9 @@ SLIDES = [
   </div>
   <p class="lead" style="font-size:29px;margin-top:44px">Why they would pay: office workers spend about <b>30% of their day</b> looking for information,
     and on our data the newest message was <b class="bad">wrong on all 20 projects</b>.</p>
-  {foot(14, "Sources and assumptions: docs/gtm.md")}
+  {foot(15, "Sources and assumptions: docs/gtm.md")}
 </section>""",
-    # 15 Go-to-market
+    # 16 Go-to-market
     f"""
 <section class="slide">
   <div class="k">How we would sell it</div>
@@ -411,9 +442,9 @@ SLIDES = [
   </div>
   <p class="lead" style="font-size:29px;margin-top:48px">Search tools show what was said; Precedent shows <b>the official answer, and who is allowed to know it</b>.
     <span class="dim">Still to build: links to Slack, Confluence, Jira and Google Drive, and testing on real company data.</span></p>
-  {foot(15, "The price is our guess, to test with the first customers")}
+  {foot(16, "The price is our guess, to test with the first customers")}
 </section>""",
-    # 16 Engineering + close
+    # 17 Engineering + close
     f"""
 <section class="slide">
   <div class="k">Built like a real product</div>
@@ -424,7 +455,7 @@ SLIDES = [
     <div><div style="display:flex;gap:12px">{logo("vercel")}{logo("github")}</div><div class="cell-t">Live and open</div><div class="cell-d">precedent-black-omega.vercel.app<br>github.com/phoenixshubham07/precedent</div></div>
   </div>
   <p class="lead" style="font-size:40px;margin-top:70px"><span class="dim">Search finds what was said.</span> <b>Precedent knows what was decided.</b></p>
-  {foot(16, "Thank you")}
+  {foot(17, "Thank you")}
 </section>""",
 ]
 

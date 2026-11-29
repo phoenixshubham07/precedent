@@ -171,8 +171,8 @@ When a question comes, find it in this table. **Show** the thing in the middle c
 
 | If they ask… | Show this | Say this |
 |---|---|---|
-| "Who would buy this?" | Slide 15, Go-to-market | "Indian tech companies with 200 to 2,000 people. We start with a free drift report from their own Slack." |
-| "How big is the market?" | Slide 14, The market | "Enterprise search is $6.7 billion. Our first slice is about $700 million; our three-year goal is about $3.5 million a year." |
+| "Who would buy this?" | Slide 16, Go-to-market | "Indian tech companies with 200 to 2,000 people. We start with a free drift report from their own Slack." |
+| "How big is the market?" | Slide 15, The market | "Enterprise search is $6.7 billion. Our first slice is about $700 million; our three-year goal is about $3.5 million a year." |
 | "Why would they pay?" | Atlas checkout → **Still in circulation** | "This is the drift report: 6 people repeating the wrong answer. Every one of those is a mistake waiting to happen." |
 | "What's missing to sell it?" | (talk) | "Connectors for Slack, Confluence, Jira and Drive, accuracy checked on real data, and a security review." |
 
@@ -180,7 +180,8 @@ When a question comes, find it in this table. **Show** the thing in the middle c
 
 | If they ask… | Show this | Say this |
 |---|---|---|
-| "Walk us through your architecture" | Slide 13, then point at each box | Use the 30-second version in [section 4b of the guide](presenter-guide.md#4b-the-architecture-how-data-flows-through-precedent): load once → database filters by role → ledger decides → models only read and rephrase, and are checked |
+| "How does your backend work?" / "How does your search work?" | Slide 13. Then, as Staff, type `atlas checkout release window` and press **Search records** | "Your role decides which rows the database hands over. Search only looks at those rows and ranks them like any search engine. Look: the official record, D003, is only 8th by word match, but it is the one labelled In force. The others say replaced, outdated, or are just questions." |
+| "Walk us through your architecture" | Slide 14, then point at each box | Use the 30-second version in [section 4b of the guide](presenter-guide.md#4b-the-architecture-how-data-flows-through-precedent): load once → database filters by role → ledger decides → models only read and rephrase, and are checked |
 | "Where is access enforced?" | Slide 11, or switch **Reading as** on Ember mobile | "In the database, before anything else runs. No role means zero rows." |
 | "What is different on the live site?" | The note under the project list ("Workbook backend…") | "The live site has no database or GPU, so access is checked in the app and the models are off. The full version runs here." |
 | "How do you know it works?" | Slide 12, Results | "Everything is measured: 900/900, 20/20 versus 10/20, 0 leaks, 266 tests on every change." |

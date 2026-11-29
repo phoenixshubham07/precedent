@@ -592,18 +592,23 @@ The final assessment gives **8 minutes**: 1 problem, 1 architecture, 3 live demo
 10. **Where the AI is.** "The ledger decides. AI reads and rephrases, and is checked."
 11. **Security.** "No role, zero rows. Red-team: zero leaks."
 12. **Results.** Read three numbers: 900/900, 20/20 vs 10/20, 0 leaks.
-13. **How it's built.** Walk the boxes left to right: "data from the workbook, stored in
+13. **What happens when you press Ask or Search.** Top row: "you ask, the server checks who you
+    are, the database hands over only your rows, the record book picks the official answer, and you
+    get it with proof." Bottom row: "search only looks at your rows, ranks the best matches, and
+    labels each one: official, replaced, never approved or old. A normal search shows matches; ours
+    tells you which to believe."
+14. **How it's built.** Walk the boxes left to right: "data from the workbook, stored in
     PostgreSQL with row-level security, the Python ledger decides, the models only read and
     rephrase, and the same engine serves the web, command line, API and AI agents." (Full flow:
     section 4b.)
-14. **The market.** "Enterprise search is a $6.7 billion market. We start with India's tech
+15. **The market.** "Enterprise search is a $6.7 billion market. We start with India's tech
     industry: about $700 million a year at $10 per user. Our three-year goal is 0.5% of that, about
     $3.5 million a year."
-15. **Go-to-market.** "We get in with a free drift report from a company's own Slack and documents,
+16. **Go-to-market.** "We get in with a free drift report from a company's own Slack and documents,
     then charge $10 per user, and grow through Slack, Teams and Atlassian."
-16. **Engineering.** Tests, automation, Docker, live site. Then go to the live demo.
+17. **Engineering.** Tests, automation, Docker, live site. Then go to the live demo.
 
-If time is short, cover slides 14 and 15 together in 30 seconds, or keep them for questions.
+If time is short, cover slides 15 and 16 together in 30 seconds, or keep them for questions.
 
 ### The 3-minute live demo
 

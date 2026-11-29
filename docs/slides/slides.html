@@ -71,6 +71,14 @@ s { color: #f87171; }
 .ev.bad .dot { background: #ef4444; border-color: #ef4444; }
 .ev.bad .val { color: #f87171; }
 .ev.old .val { color: #7d8aa1; text-decoration: line-through; }
+.lane { font-family: JB; font-size: 20px; letter-spacing: .14em; text-transform: uppercase; color: #94a3b8;
+         margin: 40px 0 0; display: flex; align-items: center; gap: 14px; }
+.lane b { color: #fff; font-weight: 500; }
+.flow.tight { margin-top: 16px; }
+.flow.tight .st { padding: 24px 24px 22px; }
+.flow.tight .t { font-size: 28px; margin: 10px 0 8px; }
+.flow.tight .d { font-size: 21px; }
+.flow .st.hl { border-color: #3b82f6; background: #0b1424; }
 .mkt { position: relative; width: 620px; height: 620px; }
 .mkt div { position: absolute; left: 0; bottom: 0; border: 1px solid #334155; padding: 22px 24px; }
 .mkt .tam { width: 620px; height: 620px; background: #05070c; }
@@ -87,7 +95,7 @@ s { color: #f87171; }
   <h1 style="margin-top:70px"><span class="dim">Search finds what was said.</span><br>Precedent knows what was decided.</h1>
   <p class="lead">Companies make decisions in documents, chats and meetings. Later, nobody knows which one is the real
     answer. Precedent finds the official answer, shows the proof, and only shows you what you are allowed to see.</p>
-  <div class="foot"><span>INNOVEDAM 2026 · Track PS-01 "The Missing Context"</span><span>Team Netrunners</span><span>01 / 16</span></div>
+  <div class="foot"><span>INNOVEDAM 2026 · Track PS-01 "The Missing Context"</span><span>Team Netrunners</span><span>01 / 17</span></div>
 </section>
 <section class="slide">
   <div class="k">The problem, in one question</div>
@@ -104,7 +112,7 @@ s { color: #f87171; }
   <p class="lead" style="margin-top:0;font-size:31px">Three different times are going around. The official one is <b class="good">Tuesday 10:00</b>.
     The newest records say <b class="bad">Friday 20:00</b>, but nobody ever approved it. Some people still mentioned the old
     <b>Friday 18:00</b> even after it was changed.</p>
-  <div class='foot'><span class='wm' style='font-size:18px'><span class='mk'></span>PRECEDENT</span><span>Real records from the dataset, project P001</span><span>02 / 16</span></div>
+  <div class='foot'><span class='wm' style='font-size:18px'><span class='mk'></span>PRECEDENT</span><span>Real records from the dataset, project P001</span><span>02 / 17</span></div>
 </section>
 <section class="slide">
   <div class="k">It happens on every project</div>
@@ -123,7 +131,7 @@ s { color: #f87171; }
       <p style="font-size:21px;color:#64748b;margin-top:16px">Each column is one project. Each square is one document or message, oldest at the top.</p>
     </div>
   </div>
-  <div class='foot'><span class='wm' style='font-size:18px'><span class='mk'></span>PRECEDENT</span><span>Counted on the hackathon's dataset</span><span>03 / 16</span></div>
+  <div class='foot'><span class='wm' style='font-size:18px'><span class='mk'></span>PRECEDENT</span><span>Counted on the hackathon's dataset</span><span>03 / 17</span></div>
 </section>
 <section class="slide">
   <div class="k">Why search and chatbots get it wrong</div>
@@ -135,7 +143,7 @@ s { color: #f87171; }
     <tr><td><b>Precedent</b></td><td class="v good">20 / 20</td><td class="v good">20 / 20</td><td class="v good">0 leaked</td></tr>
   </table>
   <p class="lead">Telling an AI the rules does not make it follow them. <b>Secret records must be removed before the AI sees anything.</b></p>
-  <div class='foot'><span class='wm' style='font-size:18px'><span class='mk'></span>PRECEDENT</span><span>The chatbot: keyword search, top 5 results, Qwen3-4B</span><span>04 / 16</span></div>
+  <div class='foot'><span class='wm' style='font-size:18px'><span class='mk'></span>PRECEDENT</span><span>The chatbot: keyword search, top 5 results, Qwen3-4B</span><span>04 / 17</span></div>
 </section>
 <section class="slide">
   <div class="k">Our idea</div>
@@ -148,7 +156,7 @@ s { color: #f87171; }
     <div><div class="num">03</div><div class="cell-t">Replay in date order</div><div class="cell-d">Approved decisions count. A newer approval replaces an older one.</div></div>
     <div><div class="num">04</div><div class="cell-t">Answer with proof</div><div class="cell-d">The answer, why it changed, and which records prove it.</div></div>
   </div>
-  <div class='foot'><span class='wm' style='font-size:18px'><span class='mk'></span>PRECEDENT</span><span>How Precedent thinks</span><span>05 / 16</span></div>
+  <div class='foot'><span class='wm' style='font-size:18px'><span class='mk'></span>PRECEDENT</span><span>How Precedent thinks</span><span>05 / 17</span></div>
 </section>
 <section class="slide">
   <div class="k">Steps 1 and 2: who may read, and what each record is</div>
@@ -176,7 +184,7 @@ s { color: #f87171; }
       </table>
     </div>
   </div>
-  <div class='foot'><span class='wm' style='font-size:18px'><span class='mk'></span>PRECEDENT</span><span>Simple rules first; a small trained AI model (FLAN-T5) helps with messy text</span><span>06 / 16</span></div>
+  <div class='foot'><span class='wm' style='font-size:18px'><span class='mk'></span>PRECEDENT</span><span>Simple rules first; a small trained AI model (FLAN-T5) helps with messy text</span><span>06 / 17</span></div>
 </section>
 <section class="slide">
   <div class="k">Step 3: going back in time</div>
@@ -188,7 +196,7 @@ s { color: #f87171; }
   </div>
   <p class="lead">Four rules, in order: <b>who is asking</b> &rarr; <b>what existed by then</b> &rarr; <b>approved beats suggested</b> &rarr;
     <b>a newer approval replaces an older one</b>. If two approvals disagree, Precedent says <b class="amber">they conflict</b> instead of picking one.</p>
-  <div class='foot'><span class='wm' style='font-size:18px'><span class='mk'></span>PRECEDENT</span><span>Same question, same answer, every time</span><span>07 / 16</span></div>
+  <div class='foot'><span class='wm' style='font-size:18px'><span class='mk'></span>PRECEDENT</span><span>Same question, same answer, every time</span><span>07 / 17</span></div>
 </section>
 <section class="slide">
   <div class="k">Steps 4 and 5: from a messy question to an answer with proof</div>
@@ -202,7 +210,7 @@ s { color: #f87171; }
       8 Aug because the customer&rsquo;s requirements changed. Proof: <b>D003, N001</b>. Not approved, don&rsquo;t use: Friday 20:00.&rdquo;</p>
   </div>
   <p class="lead" style="font-size:30px">The program writes this answer from the record book. <b>No AI writes it, so it cannot make up a time.</b></p>
-  <div class='foot'><span class='wm' style='font-size:18px'><span class='mk'></span>PRECEDENT</span><span>Understanding messy questions: 68% &rarr; 99.1%</span><span>08 / 16</span></div>
+  <div class='foot'><span class='wm' style='font-size:18px'><span class='mk'></span>PRECEDENT</span><span>Understanding messy questions: 68% &rarr; 99.1%</span><span>08 / 17</span></div>
 </section>
 <section class="slide">
   <div class="k">Step 6: more than one answer</div>
@@ -213,7 +221,7 @@ s { color: #f87171; }
     <div><div class="num">CATCH UP</div><div class="cell-t">Back from a holiday?</div><div class="cell-d">Every decision that changed while you were away, and why.</div></div>
     <div><div class="num">HANDOVER</div><div class="cell-t">Someone is leaving?</div><div class="cell-d">The decisions only they made, and the tasks someone else must take over.</div></div>
   </div>
-  <div class='foot'><span class='wm' style='font-size:18px'><span class='mk'></span>PRECEDENT</span><span>All of these use the same record book</span><span>09 / 16</span></div>
+  <div class='foot'><span class='wm' style='font-size:18px'><span class='mk'></span>PRECEDENT</span><span>All of these use the same record book</span><span>09 / 17</span></div>
 </section>
 <section class="slide">
   <div class="k">Where AI is used, and how we keep it honest</div>
@@ -227,7 +235,7 @@ s { color: #f87171; }
       <div class="cell-d">Qwen3 rewords the answer; a checker model (HHEM) and our own fact check test every sentence.<br>Wrong times let through: <b>29 of 30 &rarr; 0 of 30</b></div></div>
   </div>
   <p class="lead" style="font-size:30px">All AI runs <b>on our own laptop</b>, every model was <b>tested</b>, and if a check fails you get the original answer with proof.</p>
-  <div class='foot'><span class='wm' style='font-size:18px'><span class='mk'></span>PRECEDENT</span><span>No paid AI service, no internet needed</span><span>10 / 16</span></div>
+  <div class='foot'><span class='wm' style='font-size:18px'><span class='mk'></span>PRECEDENT</span><span>No paid AI service, no internet needed</span><span>10 / 17</span></div>
 </section>
 <section class="slide">
   <div class="k">Keeping secrets safe</div>
@@ -248,7 +256,7 @@ s { color: #f87171; }
       <p class="cell-d" style="margin-top:20px">In a real company your role comes from your <b>login</b>, using a signed token. Fake ones are rejected.</p>
     </div>
   </div>
-  <div class='foot'><span class='wm' style='font-size:18px'><span class='mk'></span>PRECEDENT</span><span>134 secret records, never shown to Staff</span><span>11 / 16</span></div>
+  <div class='foot'><span class='wm' style='font-size:18px'><span class='mk'></span>PRECEDENT</span><span>134 secret records, never shown to Staff</span><span>11 / 17</span></div>
 </section>
 <section class="slide">
   <div class="k">Results</div>
@@ -262,7 +270,28 @@ s { color: #f87171; }
     <tr><td>Plain-English answers that passed every check, and time taken</td><td class="v good">36 of 40 · 1.3 s</td></tr>
     <tr><td>Automatic tests run on every code change</td><td class="v good">266</td></tr>
   </table>
-  <div class='foot'><span class='wm' style='font-size:18px'><span class='mk'></span>PRECEDENT</span><span>Anyone can re-run every number from our code</span><span>12 / 16</span></div>
+  <div class='foot'><span class='wm' style='font-size:18px'><span class='mk'></span>PRECEDENT</span><span>Anyone can re-run every number from our code</span><span>12 / 17</span></div>
+</section>
+<section class="slide">
+  <div class="k">Under the hood: the backend and search</div>
+  <h2 style="font-size:62px">What happens when you press <span class="good">Ask</span> or <span class="good">Search</span>.</h2>
+  <div class="lane"><b>When you ask a question</b></div>
+  <div class="flow tight">
+    <div class="st"><div class="num">1 · WEBSITE</div><div class="t">You ask</div><div class="d">The page sends your question and your role to our server.</div></div>
+    <div class="st"><div class="num">2 · SERVER</div><div class="t">Who are you?</div><div class="d">FastAPI (Python) gets your role from your login (in the demo: the role you picked), never from the question.</div></div>
+    <div class="st hl"><div class="num">3 · DATABASE</div><div class="t">Only your rows</div><div class="d">PostgreSQL hands over only the records your role may read.</div></div>
+    <div class="st"><div class="num">4 · RECORD BOOK</div><div class="t">Pick the answer</div><div class="d">Understands the question, replays the decisions, finds the official one.</div></div>
+    <div class="st"><div class="num">5 · BACK TO YOU</div><div class="t">Answer + proof</div><div class="d">The answer, why it changed, and the record IDs that prove it.</div></div>
+  </div>
+  <div class="lane"><b>When you search with words</b></div>
+  <div class="flow tight">
+    <div class="st"><div class="num">1 · YOU TYPE</div><div class="t">&ldquo;Friday 20:00&rdquo;</div><div class="d">Any words, like a normal search box.</div></div>
+    <div class="st hl"><div class="num">2 · ONLY YOUR ROWS</div><div class="t">Search your records only</div><div class="d">Built fresh for your role, so secret records can&rsquo;t even affect the ranking.</div></div>
+    <div class="st"><div class="num">3 · RANK</div><div class="t">Best matches first</div><div class="d">BM25, the classic way search engines score how well words match.</div></div>
+    <div class="st"><div class="num">4 · LABEL</div><div class="t">Trust or not?</div><div class="d">Each result is tagged: <b class="good">official</b>, <b>replaced</b>, <b class="amber">never approved</b> or <b>old</b>.</div></div>
+  </div>
+  <p class="lead" style="font-size:29px;margin-top:40px">A normal search shows you the matches. <b>Ours also tells you which ones to believe.</b></p>
+  <div class='foot'><span class='wm' style='font-size:18px'><span class='mk'></span>PRECEDENT</span><span>Python · FastAPI · PostgreSQL (in Docker)</span><span>13 / 17</span></div>
 </section>
 <section class="slide">
   <div class="k">How it is built</div>
@@ -278,7 +307,7 @@ s { color: #f87171; }
   </div>
   <p class="lead" style="font-size:31px;margin-top:64px">Everything runs on one laptop. The database runs in <b>Docker</b>, the AI runs on the
     <b>graphics card</b>, and Qwen3 runs through <b>Ollama</b>. The same code is also live on <b>Vercel</b> (without the AI) for anyone to try.</p>
-  <div class='foot'><span class='wm' style='font-size:18px'><span class='mk'></span>PRECEDENT</span><span>Free, open-source tools</span><span>13 / 16</span></div>
+  <div class='foot'><span class='wm' style='font-size:18px'><span class='mk'></span>PRECEDENT</span><span>Free, open-source tools</span><span>14 / 17</span></div>
 </section>
 <section class="slide">
   <div class="k">The market</div>
@@ -300,7 +329,7 @@ s { color: #f87171; }
   </div>
   <p class="lead" style="font-size:29px;margin-top:44px">Why they would pay: office workers spend about <b>30% of their day</b> looking for information,
     and on our data the newest message was <b class="bad">wrong on all 20 projects</b>.</p>
-  <div class='foot'><span class='wm' style='font-size:18px'><span class='mk'></span>PRECEDENT</span><span>Sources and assumptions: docs/gtm.md</span><span>14 / 16</span></div>
+  <div class='foot'><span class='wm' style='font-size:18px'><span class='mk'></span>PRECEDENT</span><span>Sources and assumptions: docs/gtm.md</span><span>15 / 17</span></div>
 </section>
 <section class="slide">
   <div class="k">How we would sell it</div>
@@ -313,7 +342,7 @@ s { color: #f87171; }
   </div>
   <p class="lead" style="font-size:29px;margin-top:48px">Search tools show what was said; Precedent shows <b>the official answer, and who is allowed to know it</b>.
     <span class="dim">Still to build: links to Slack, Confluence, Jira and Google Drive, and testing on real company data.</span></p>
-  <div class='foot'><span class='wm' style='font-size:18px'><span class='mk'></span>PRECEDENT</span><span>The price is our guess, to test with the first customers</span><span>15 / 16</span></div>
+  <div class='foot'><span class='wm' style='font-size:18px'><span class='mk'></span>PRECEDENT</span><span>The price is our guess, to test with the first customers</span><span>16 / 17</span></div>
 </section>
 <section class="slide">
   <div class="k">Built like a real product</div>
@@ -324,5 +353,5 @@ s { color: #f87171; }
     <div><div style="display:flex;gap:12px"><div class='tile'><img src='file:///C:/Users/SHUBHAM/Documents/Netrunners/docs/slides/logos/vercel.svg' alt=''></div><div class='tile'><img src='file:///C:/Users/SHUBHAM/Documents/Netrunners/docs/slides/logos/github.svg' alt=''></div></div><div class="cell-t">Live and open</div><div class="cell-d">precedent-black-omega.vercel.app<br>github.com/phoenixshubham07/precedent</div></div>
   </div>
   <p class="lead" style="font-size:40px;margin-top:70px"><span class="dim">Search finds what was said.</span> <b>Precedent knows what was decided.</b></p>
-  <div class='foot'><span class='wm' style='font-size:18px'><span class='mk'></span>PRECEDENT</span><span>Thank you</span><span>16 / 16</span></div>
+  <div class='foot'><span class='wm' style='font-size:18px'><span class='mk'></span>PRECEDENT</span><span>Thank you</span><span>17 / 17</span></div>
 </section></body></html>
