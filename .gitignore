@@ -40,3 +40,5 @@ models/
 
 # Scratch outputs from local runs
 runs-*
+
+.vercel

@@ -54,7 +54,7 @@ def page(base_url):
             pg = browser.new_page(viewport={"width": 1400, "height": 1000})
             errors: list[str] = []
             pg.on("pageerror", lambda e: errors.append(str(e)))
-            pg.goto(base_url)
+            pg.goto(base_url + "/?role=Staff")  # skips the entry screen, as a shared link would
             yield pg
             browser.close()
             assert errors == []
@@ -227,6 +227,9 @@ def test_phone_width_has_no_horizontal_scroll(base_url):
             browser = p.chromium.launch()
             pg = browser.new_page(viewport={"width": 390, "height": 844})
             pg.goto(base_url)
+            overflow = pg.evaluate("document.querySelector('#gate').scrollWidth - innerWidth")
+            assert overflow <= 0, ("entry screen", overflow)
+            pg.click('#gate button[data-role="Staff"]')
             value_is(pg, "Tuesday 10:00")
             for tab in ("#tab-catchup", "#tab-handover", "#tab-decisions"):
                 pg.click(tab)
@@ -322,3 +325,52 @@ def test_the_demo_script_in_order(page):
     page.wait_for_function(
         "document.querySelector('#handover')?.textContent.includes('Knowledge that leaves with them')"
     )
+
+
+def test_entry_screen_chooses_the_role(base_url):
+    try:
+        with playwright.sync_playwright() as p:
+            browser = p.chromium.launch()
+            pg = browser.new_page(viewport={"width": 1400, "height": 900})
+            errors: list[str] = []
+            pg.on("pageerror", lambda e: errors.append(str(e)))
+            pg.goto(base_url)
+            assert pg.is_visible("#gate")
+            assert pg.locator("#matrix .cell").count() == 240
+            assert pg.locator("#matrix .k-now, #matrix .k-right").count() == 40
+            assert pg.locator("#matrix .k-drift").count() == 80
+            pg.click('#gate button[data-role="Manager"]')
+            pg.wait_for_selector("#gate", state="hidden")
+            pg.wait_for_function(
+                "document.querySelector('#roles [aria-checked=true]')?.textContent === 'Manager'"
+            )
+            # Remembered for the tab: a reload goes straight back in.
+            pg.reload()
+            pg.wait_for_function("document.querySelector('#answer .value')")
+            assert pg.is_hidden("#gate")
+            # The wordmark returns to the entry screen.
+            pg.click("#home")
+            assert pg.is_visible("#gate")
+            browser.close()
+            assert errors == []
+    except playwright.Error as exc:
+        if "Executable doesn't exist" in str(exc):
+            pytest.skip("Playwright Chromium not installed")
+        raise
+
+
+def test_register_and_folio_scroll_independently(page):
+    value_is(page, "Tuesday 10:00")
+    page.set_viewport_size({"width": 1400, "height": 600})
+    page.wait_for_timeout(200)
+    # The page itself does not scroll; each pane does.
+    assert page.evaluate("document.scrollingElement.scrollHeight <= innerHeight + 1")
+    for pane in (".index", ".folio"):
+        assert (
+            page.evaluate(f"getComputedStyle(document.querySelector('{pane}')).overflowY") == "auto"
+        )
+    assert page.evaluate("(e => e.scrollHeight > e.clientHeight)(document.querySelector('.folio'))")
+    page.evaluate("document.querySelector('.folio').scrollTo({top: 400, behavior: 'instant'})")
+    page.wait_for_timeout(100)
+    assert page.evaluate("document.querySelector('.index').scrollTop") == 0
+    assert page.evaluate("document.querySelector('.folio').scrollTop") > 0

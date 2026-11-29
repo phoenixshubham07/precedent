@@ -30,11 +30,11 @@ def test_deck_has_five_slides_built_from_measured_numbers():
 def test_bundled_fonts_are_served_with_their_licences():
     css = client.get("/app.css").text
     fonts = [part.split('")')[0] for part in css.split('url("')[1:]]
-    assert len(fonts) == 8
+    assert len(fonts) == 3
     for font in fonts:
         r = client.get(f"/{font}")
         assert r.status_code == 200 and r.content[:4] == b"wOF2", font
-    for licence in ("OFL-IBM-Plex.txt", "OFL-Source-Serif-4.txt"):
+    for licence in ("OFL-Space-Grotesk.txt", "OFL-Inter.txt", "OFL-JetBrains-Mono.txt"):
         assert "SIL Open Font License" in client.get(f"/fonts/{licence}").text
 
 

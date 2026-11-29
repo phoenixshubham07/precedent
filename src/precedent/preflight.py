@@ -187,7 +187,7 @@ def run(fetch: Fetch, rewrite: bool = True) -> list[Check]:
     add("8 handover pack", status == 200, f"/people/U001/handover -> {status}")
     status, deck = fetch("GET", "/deck.html", None)
     add("slides", status == 200 and "<section" in str(deck), f"/deck.html -> {status}")
-    status, _ = fetch("GET", "/fonts/OFL-Source-Serif-4.txt", None)
+    status, _ = fetch("GET", "/fonts/OFL-Space-Grotesk.txt", None)
     add("bundled fonts", status == 200, f"/fonts -> {status}")
     return checks
 

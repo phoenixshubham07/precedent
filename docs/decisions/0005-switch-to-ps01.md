@@ -5,9 +5,9 @@
 
 ## Context
 
-We started on PS-04 and built a verified rule engine, benchmark and mitigation analysis. We then
-learned that most teams had chosen PS-04. Its rules are deterministic, so every competent team
-reaches the same benchmark answers; correct output there does not separate teams.
+We started on PS-04 and built a verified rule engine, benchmark and mitigation analysis. Building
+it showed that PS-04's rules are deterministic: every competent team reaches the same benchmark
+answers, so correct output there does not separate approaches. Most teams had also chosen PS-04.
 
 ## Decision
 

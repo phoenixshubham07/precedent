@@ -302,8 +302,10 @@ planned for step 10, HHEM-2.1, is itself a fine-tuned FLAN-T5.
 
 ## 2026-11-28: Switched to PS-01; ledger built and verified
 
-**Why we switched.** Most teams chose PS-04, whose deterministic rules make every correct entry
-look the same. PS-01's own benchmark separates naive retrieval from correct systems. Recorded in
+**Why we switched.** Building PS-04 showed that its deterministic rules make every correct entry
+produce the same answers, so its benchmark cannot separate approaches; most teams had also
+chosen it. PS-01's data is built so that naive retrieval is wrong on every project, which makes
+correctness measurable against the obvious approach. Recorded in
 [ADR 0005](decisions/0005-switch-to-ps01.md). The PS-04 work (verified rule engine, benchmark,
 API, mitigation analysis) is preserved at tag `ps04-final`.
 

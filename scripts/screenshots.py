@@ -29,8 +29,8 @@ def main(base: str, out: Path, rewrite: bool = True) -> None:
     out.mkdir(parents=True, exist_ok=True)
     with sync_playwright() as p:
         browser = p.chromium.launch()
-        page = browser.new_page(viewport={"width": WIDTH, "height": HEIGHT}, color_scheme="light")
-        page.goto(base)
+        page = browser.new_page(viewport={"width": WIDTH, "height": HEIGHT})
+        page.goto(base + "/?role=Staff")
         value_is(page, "Tuesday 10:00")
         page.wait_for_selector("#evidence-card:not([hidden]) .ev")
         page.wait_for_timeout(400)
@@ -39,7 +39,7 @@ def main(base: str, out: Path, rewrite: bool = True) -> None:
         page.locator("#drift-card").screenshot(path=str(out / "ui-drift.png"))
 
         tall = browser.new_page(viewport={"width": WIDTH, "height": 2200})
-        tall.goto(base)
+        tall.goto(base + "/?role=Staff")
         value_is(tall, "Tuesday 10:00")
         tall.fill("#question", "friday 20:00 atlas checkout")
         tall.click("#search-btn")
@@ -79,15 +79,14 @@ def main(base: str, out: Path, rewrite: bool = True) -> None:
             page.wait_for_timeout(300)
             page.locator("#answer").screenshot(path=str(out / "ui-verified-rewrite.png"))
 
-        dark = browser.new_page(viewport={"width": WIDTH, "height": HEIGHT}, color_scheme="dark")
-        dark.goto(base)
-        value_is(dark, "Tuesday 10:00")
-        dark.wait_for_selector("#evidence-card:not([hidden]) .ev")
-        dark.wait_for_timeout(400)
-        dark.screenshot(path=str(out / "ui-dark.png"))
+        entry = browser.new_page(viewport={"width": WIDTH, "height": HEIGHT})
+        entry.goto(base)
+        entry.wait_for_selector("#gate:not([hidden])")
+        entry.wait_for_timeout(2500)  # let the matrix finish lighting up
+        entry.screenshot(path=str(out / "ui-entry.png"))
 
         phone = browser.new_page(viewport={"width": 390, "height": 844}, device_scale_factor=2)
-        phone.goto(base)
+        phone.goto(base + "/?role=Staff")
         value_is(phone, "Tuesday 10:00")
         phone.wait_for_timeout(400)
         phone.screenshot(path=str(out / "ui-phone.png"))

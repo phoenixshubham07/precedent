@@ -221,7 +221,7 @@ from the noise. The UI falls back to search when a question is not about one dec
 ### Web UI
 
 Static HTML, CSS and JavaScript shipped inside the package and served by the API at `/`. No
-frameworks, CDNs or build step; the fonts (Source Serif 4, IBM Plex Sans and Mono, SIL OFL) are
+frameworks, CDNs or build step; the fonts (Space Grotesk, Inter and JetBrains Mono, SIL OFL) are
 bundled, so the demo runs offline. The visual language is a register: paper and ink, hairline
 rules, and colour only where it carries meaning (in force, replaced, never approved, outdated).
 
