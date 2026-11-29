@@ -89,81 +89,92 @@ s { color: #f87171; }
 .mkt .som span, .mkt .som b { color: #fff; }
 .answer { border: 1px solid #1e293b; background: #05070c; padding: 34px 40px; border-top: 3px solid #3b82f6; }
 
-.row { display: flex; align-items: stretch; margin-top: 14px; }
-.bx { flex: 1; border: 1px solid #1e293b; background: #05070c; padding: 16px 18px; position: relative; }
+.row { display: flex; align-items: stretch; margin-top: 18px; }
+.bx { flex: 1; border: 1px solid #1e293b; background: #05070c; padding: 20px 22px; position: relative; }
 .bx + .bx { border-left: 0; }
-.bx::after { content: "\2192"; position: absolute; right: -16px; top: 14px; font-size: 26px; color: #3b82f6; z-index: 2;
+.bx::after { content: "\2192"; position: absolute; right: -17px; top: 18px; font-size: 28px; color: #3b82f6; z-index: 2;
   background: #000; line-height: 1; }
-.bx:last-child::after { display: none; }
-.bx .n { font-family: JB; font-size: 14px; letter-spacing: .12em; color: #3b82f6; text-transform: uppercase; }
-.bx .t { font-family: SG; font-size: 24px; color: #fff; font-weight: 600; margin: 6px 0 4px; letter-spacing: -.01em; }
-.bx .d { font-size: 17px; line-height: 1.4; color: #94a3b8; }
+.bx:last-child::after, .row.nogo .bx::after { display: none; }
+.bx .n { font-family: JB; font-size: 15px; letter-spacing: .12em; color: #3b82f6; text-transform: uppercase; }
+.bx .t { font-family: SG; font-size: 27px; color: #fff; font-weight: 600; margin: 8px 0 6px; letter-spacing: -.01em; }
+.bx .d { font-size: 19px; line-height: 1.45; color: #94a3b8; }
 .bx.db { border-color: #3b82f6; background: #0b1424; }
 .bx.ai { border-color: #7c3aed; background: #120b24; }
 .bx.ai .n { color: #a78bfa; }
-.ln { font-family: JB; font-size: 17px; letter-spacing: .14em; text-transform: uppercase; color: #fff; margin-top: 30px; }
+.ln { font-family: JB; font-size: 18px; letter-spacing: .14em; text-transform: uppercase; color: #fff; margin-top: 34px; }
 .ln span { color: #64748b; }
-.keys { display: flex; gap: 34px; margin-top: 30px; font-size: 19px; color: #94a3b8; }
-.keys i { display: inline-block; width: 14px; height: 14px; margin-right: 10px; vertical-align: -1px; }
+.res { font-family: SG; font-size: 30px; color: #60a5fa; font-weight: 600; margin-top: 10px; }
+table.ex { margin-top: 14px; font-size: 22px; }
+table.ex td, table.ex th { padding: 10px 20px 10px 0; }
+table.ex th { font-size: 15px; }
 </style></head><body>
-<section class="slide" style="padding-top:220px">
-  <div class="wm" style="font-size:34px"><span class="mk" style="width:30px;height:30px;background-size:13px 13px"></span>PRECEDENT
-    <span class="mono" style="font-size:22px;color:#3b82f6;font-weight:400">.ledger</span></div>
-  <h1 style="margin-top:70px">Architecture</h1>
-  <p class="lead">How the data is loaded, how a question becomes an answer with proof, how search works,
-    and where it all runs. Access is enforced by the database; the ledger decides; AI only reads and rewords, and is checked.</p>
-  <div class='foot'><span class='wm' style='font-size:18px'><span class='mk'></span>PRECEDENT</span><span>INNOVEDAM 2026 · PS-01 The Missing Context</span><span>01 / 04</span></div>
-</section>
-<section class="slide" style="padding-top:80px">
-  <div class="k">Architecture: how data flows through Precedent</div>
-  <div class="ln">1 · Loading <span>(once, when the data arrives)</span></div>
-  <div class="row">
-    <div class="bx"><div class="n">Source</div><div class="t">Excel workbook</div><div class="d">100 documents, 500 messages, 20 meetings, 50 tasks, access rules</div></div>
-    <div class="bx"><div class="n">data.py</div><div class="t">Validate</div><div class="d">Columns, unique IDs, links. Anything wrong: stop</div></div>
-    <div class="bx"><div class="n">corpus.py</div><div class="t">One record shape</div><div class="d">ID, project, time, author, visibility, text</div></div>
-    <div class="bx ai"><div class="n">acts.py · FLAN-T5 (opt-in)</div><div class="t">Label each record</div><div class="d">Decision, change, idea, rumour, old repeat, question</div></div>
-    <div class="bx db"><div class="n">PostgreSQL 17</div><div class="t">Store, in one transaction</div><div class="d">records + claims, with row-level security</div></div>
+<section class="slide">
+  <div class="k">1 · How we take in data</div>
+  <h2 style="font-size:62px">One Excel file in. <span class="dim">Checked, labelled, locked by role.</span></h2>
+  <div class="row" style="margin-top:44px">
+    <div class="bx"><div class="n">Step 1 · read</div><div class="t">The Excel workbook</div><div class="d">100 documents, 500 chat messages, 20 meetings, 50 tasks, 30 people, 20 projects, and the access rules.</div></div>
+    <div class="bx"><div class="n">Step 2 · check</div><div class="t">Refuse bad data</div><div class="d">Every sheet and column present, IDs unique, every link points to a real record. Anything wrong: loading stops.</div></div>
+    <div class="bx"><div class="n">Step 3 · same shape</div><div class="t">One kind of record</div><div class="d">Documents, messages, meetings and tasks all become: ID, project, time, author, Internal or Restricted, text.</div></div>
+    <div class="bx ai"><div class="n">Step 4 · label</div><div class="t">What does it do?</div><div class="d">Decision, change, idea, not approved, old repeat, question. Plus the value it states and the reason.</div></div>
+    <div class="bx db"><div class="n">Step 5 · store</div><div class="t">PostgreSQL</div><div class="d">Saved in one go. The database itself hides Restricted rows from roles that may not read them.</div></div>
   </div>
-  <div class="ln">2 · Asking <span>(every request)</span></div>
-  <div class="row">
-    <div class="bx"><div class="n">Web · CLI · API · MCP</div><div class="t">Question + role</div><div class="d">Same engine behind all four</div></div>
-    <div class="bx"><div class="n">FastAPI · auth.py</div><div class="t">Who is asking?</div><div class="d">Role from login (JWT), never from the question</div></div>
-    <div class="bx db"><div class="n">Row-level security</div><div class="t">Only your rows</div><div class="d">Role set per transaction. No role: 0 rows</div></div>
-    <div class="bx ai"><div class="n">answer.py · FLAN-T5</div><div class="t">Read the question</div><div class="d">Rules first; trained model if unsure; validated</div></div>
-    <div class="bx"><div class="n">ledger.py</div><div class="t">Decide</div><div class="d">Access &rarr; time &rarr; authority &rarr; replacement</div></div>
-    <div class="bx"><div class="n">compose · insights · search</div><div class="t">Answer + proof</div><div class="d">Cited answer, evidence, drift, labelled search</div></div>
-    <div class="bx ai"><div class="n">Optional · verify.py</div><div class="t">Plain English</div><div class="d">Qwen3-4B rewords; HHEM-2.1 + fact lock check</div></div>
+  <div class="grid" style="grid-template-columns:repeat(3,1fr);margin-top:44px">
+    <div><div class="num">WHO MAY READ WHAT</div><div class="cell-t">External: nothing</div><div class="cell-d">Staff: Internal records (536). Manager: everything (670). No role set: <b class="good">0 rows</b>.</div></div>
+    <div><div class="num">LABELLING</div><div class="cell-t">Rules, then a model</div><div class="cell-d">Patterns we wrote handle the dataset. A trained model reads free text the patterns miss.</div></div>
+    <div><div class="num">SAFE BY DESIGN</div><div class="cell-t">Nothing changes after loading</div><div class="cell-d">Records are read-only, sorted by time, and the app&rsquo;s database user can only read, never write.</div></div>
   </div>
-  <div class="ln">3 · Where it runs</div>
-  <div class="row">
-    <div class="bx"><div class="n">Laptop (full)</div><div class="t">scripts/demo.ps1</div><div class="d">PostgreSQL in Docker, models on the GPU, Qwen3 via Ollama, 18-step preflight</div></div>
-    <div class="bx"><div class="n">Container</div><div class="t">Docker Compose</div><div class="d">postgres &rarr; setup + ingest &rarr; api. Image on GHCR</div></div>
-    <div class="bx"><div class="n">Live site</div><div class="t">Vercel</div><div class="d">Workbook in memory, access checked in the app, no models</div></div>
-    <div class="bx"><div class="n">Every change</div><div class="t">GitHub Actions</div><div class="d">Lint, 275 tests on PostgreSQL, browser tests, container smoke test</div></div>
-  </div>
-  <div class="keys"><span><i style="background:#3b82f6"></i>database enforces access</span><span><i style="background:#7c3aed"></i>AI, always checked</span><span><i style="background:#334155"></i>plain code, same answer every time</span></div>
-  <div class='foot'><span class='wm' style='font-size:18px'><span class='mk'></span>PRECEDENT</span><span>The ledger decides; AI only reads and rewords, and is checked</span><span>02 / 04</span></div>
+  <div class='foot'><span class='wm' style='font-size:18px'><span class='mk'></span>PRECEDENT</span><span>data.py · corpus.py · acts.py · PostgreSQL row-level security</span><span>01 / 04</span></div>
 </section>
 <section class="slide">
-  <div class="k">Under the hood: the backend and search</div>
-  <h2 style="font-size:62px">What happens when you press <span class="good">Ask</span> or <span class="good">Search</span>.</h2>
-  <div class="lane"><b>When you ask a question</b></div>
-  <div class="flow tight">
-    <div class="st"><div class="num">1 · WEBSITE</div><div class="t">You ask</div><div class="d">The page sends your question and your role to our server.</div></div>
-    <div class="st"><div class="num">2 · SERVER</div><div class="t">Who are you?</div><div class="d">FastAPI (Python) gets your role from your login (in the demo: the role you picked), never from the question.</div></div>
-    <div class="st hl"><div class="num">3 · DATABASE</div><div class="t">Only your rows</div><div class="d">PostgreSQL hands over only the records your role may read.</div></div>
-    <div class="st"><div class="num">4 · RECORD BOOK</div><div class="t">Pick the answer</div><div class="d">Understands the question, replays the decisions, finds the official one.</div></div>
-    <div class="st"><div class="num">5 · BACK TO YOU</div><div class="t">Answer + proof</div><div class="d">The answer, why it changed, and the record IDs that prove it.</div></div>
+  <div class="k">2 · How the models train, and who decides</div>
+  <h2 style="font-size:58px">Models read and reword. <span class="dim">The record book decides.</span></h2>
+  <div class="ln">How we trained them <span>(on our laptop GPU, tested on projects they never saw)</span></div>
+  <div class="row nogo">
+    <div class="bx ai"><div class="n">Model 1 · question reader</div><div class="t">FLAN-T5-base, fine-tuned</div>
+      <div class="d">Qwen3 wrote many ways of asking each question. FLAN-T5 learned to turn a question into project · decision · date.</div>
+      <div class="res">68.0% &rarr; 99.1%</div><div class="d">rules only &rarr; rules + model</div></div>
+    <div class="bx ai"><div class="n">Model 2 · record labeller</div><div class="t">FLAN-T5-base, fine-tuned</div>
+      <div class="d">Qwen3 reworded 574 real records, keeping every fact. FLAN-T5 learned to label records not written in a fixed pattern.</div>
+      <div class="res">12.6% &rarr; 99.3%</div><div class="d">rules only &rarr; rules + model</div></div>
+    <div class="bx ai"><div class="n">Model 3 · answer checker</div><div class="t">HHEM-2.1 + our fact lock</div>
+      <div class="d">HHEM (ready-made) scores whether each sentence is backed by the records. Our fact lock checks the right value is there.</div>
+      <div class="res">29/30 &rarr; 0/30</div><div class="d">wrong values let through, HHEM alone &rarr; with fact lock</div></div>
   </div>
-  <div class="lane"><b>When you search with words</b></div>
-  <div class="flow tight">
-    <div class="st"><div class="num">1 · YOU TYPE</div><div class="t">&ldquo;Friday 20:00&rdquo;</div><div class="d">Any words, like a normal search box.</div></div>
-    <div class="st hl"><div class="num">2 · ONLY YOUR ROWS</div><div class="t">Search your records only</div><div class="d">Built fresh for your role, so secret records can&rsquo;t even affect the ranking.</div></div>
-    <div class="st"><div class="num">3 · RANK</div><div class="t">Best matches first</div><div class="d">BM25, the classic way search engines score how well words match.</div></div>
-    <div class="st"><div class="num">4 · LABEL</div><div class="t">Trust or not?</div><div class="d">Each result is tagged: <b class="good">official</b>, <b>replaced</b>, <b class="amber">never approved</b> or <b>old</b>.</div></div>
+  <div class="ln">How an answer is decided <span>(every question)</span></div>
+  <div class="row">
+    <div class="bx db"><div class="n">1 · access</div><div class="t">Only your records</div></div>
+    <div class="bx"><div class="n">2 · time</div><div class="t">Only what existed then</div></div>
+    <div class="bx"><div class="n">3 · authority</div><div class="t">Only approved documents decide</div></div>
+    <div class="bx"><div class="n">4 · replacement</div><div class="t">Newer approval wins</div></div>
+    <div class="bx"><div class="n">answer</div><div class="t">Value + why + proof</div></div>
   </div>
-  <p class="lead" style="font-size:29px;margin-top:40px">A normal search shows you the matches. <b>Ours also tells you which ones to believe.</b></p>
-  <div class='foot'><span class='wm' style='font-size:18px'><span class='mk'></span>PRECEDENT</span><span>Python · FastAPI · PostgreSQL (in Docker)</span><span>03 / 04</span></div>
+  <div class='foot'><span class='wm' style='font-size:18px'><span class='mk'></span>PRECEDENT</span><span>A model's output is only used if it checks out; otherwise the rules' answer stands</span><span>02 / 04</span></div>
+</section>
+<section class="slide">
+  <div class="k">3 · How the search works</div>
+  <h2 style="font-size:58px">A normal search shows matches. <span class="dim">Ours says which to believe.</span></h2>
+  <div class="row" style="margin-top:36px">
+    <div class="bx"><div class="n">1 · you type</div><div class="t">Any words</div><div class="d">e.g. &ldquo;atlas checkout release window&rdquo;</div></div>
+    <div class="bx db"><div class="n">2 · only your rows</div><div class="t">Built for your role</div><div class="d">The index uses only records you may read, as of that date. Secret records can&rsquo;t even affect the scores.</div></div>
+    <div class="bx"><div class="n">3 · rank</div><div class="t">BM25</div><div class="d">The classic search-engine score: rare words that match count most.</div></div>
+    <div class="bx"><div class="n">4 · label</div><div class="t">Trust or not?</div><div class="d">Each hit is compared with the official answer: in force, agrees, replaced, outdated, never approved.</div></div>
+  </div>
+  <div style="display:grid;grid-template-columns:1fr 560px;gap:70px;margin-top:30px;align-items:start">
+    <table class="ex">
+      <tr><th>Rank by words</th><th>Record</th><th>Says</th><th>Label</th></tr>
+      <tr><td>1&ndash;4</td><td class="mono">M025 &hellip; M001</td><td>&ldquo;Can we confirm&hellip;?&rdquo;</td><td style="color:#64748b">question</td></tr>
+      <tr><td>5</td><td class="mono">D002</td><td>Friday 18:00</td><td class="bad">replaced</td></tr>
+      <tr><td>6</td><td class="mono">D001</td><td>Friday 18:00</td><td style="color:#94a3b8">outdated</td></tr>
+      <tr><td>7</td><td class="mono">N001</td><td>Tuesday 10:00</td><td class="good">agrees</td></tr>
+      <tr><td><b>8</b></td><td class="mono"><b>D003</b></td><td><b>Tuesday 10:00</b></td><td class="good"><b>&#10003; in force</b></td></tr>
+    </table>
+    <div style="margin-top:10px">
+      <div class="cell-t" style="margin-top:0">The official record ranks <span class="good">8th</span> by words.</div>
+      <p class="cell-d">A plain search would bury it under questions and old values. Ours marks it as the one to trust, and shows the official answer next to the results.</p>
+      <p class="cell-d">Real result, searching as Staff.</p>
+    </div>
+  </div>
+  <div class='foot'><span class='wm' style='font-size:18px'><span class='mk'></span>PRECEDENT</span><span>search.py · labels come from the same record book as every answer</span><span>03 / 04</span></div>
 </section>
 <section class="slide">
   <div class="k">How it is built</div>
