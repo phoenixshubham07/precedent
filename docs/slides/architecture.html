@@ -1,0 +1,183 @@
+<!doctype html><html lang='en'><head><meta charset='utf-8'><title>Precedent architecture</title><style>
+@font-face { font-family: SG; src: url("file:///C:/Users/SHUBHAM/Documents/Netrunners/src/precedent/web/fonts/space-grotesk-latin-wght-normal.woff2"); font-weight: 300 700; }
+@font-face { font-family: IN; src: url("file:///C:/Users/SHUBHAM/Documents/Netrunners/src/precedent/web/fonts/inter-latin-wght-normal.woff2"); font-weight: 100 900; }
+@font-face { font-family: JB; src: url("file:///C:/Users/SHUBHAM/Documents/Netrunners/src/precedent/web/fonts/jetbrains-mono-latin-wght-normal.woff2"); font-weight: 100 800; }
+@page { size: 1920px 1080px; margin: 0; }
+* { box-sizing: border-box; }
+html, body { margin: 0; background: #000; }
+body { font-family: IN, sans-serif; color: #cbd5e1; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+.slide { width: 1920px; height: 1080px; position: relative; overflow: hidden; padding: 110px 140px 90px;
+         background: #000; page-break-after: always; break-after: page;
+         background-image: radial-gradient(ellipse 55% 45% at 85% 15%, rgba(59,130,246,.10), transparent 70%); }
+.slide:last-child { page-break-after: auto; }
+.k { font-family: JB; font-size: 22px; letter-spacing: .16em; text-transform: uppercase; color: #3b82f6;
+      display: flex; align-items: center; gap: 14px; }
+.k::before { content: ""; width: 12px; height: 12px; background: #3b82f6; }
+h1, h2, h3 { font-family: SG; color: #fff; margin: 0; letter-spacing: -.03em; font-weight: 500; }
+h1 { font-size: 120px; line-height: 1.0; }
+h2 { font-size: 72px; line-height: 1.06; margin: 26px 0 0; }
+h2 .dim, h1 .dim { color: #7d8aa1; }
+p.lead { font-size: 34px; line-height: 1.45; color: #cbd5e1; max-width: 1450px; margin: 34px 0 0; }
+b, strong { color: #fff; font-weight: 600; }
+.foot { position: absolute; left: 140px; right: 140px; bottom: 44px; display: flex; justify-content: space-between;
+         font-family: JB; font-size: 17px; letter-spacing: .14em; text-transform: uppercase; color: #475569; }
+.wm { font-family: SG; font-weight: 700; letter-spacing: .05em; color: #fff; display: inline-flex; align-items: center; gap: 14px; }
+.mk { width: 22px; height: 22px; display: inline-block; background:
+   linear-gradient(#3b82f6 0 0) 0 0/9px 9px no-repeat, linear-gradient(#fff 0 0) 13px 0/9px 9px no-repeat,
+   linear-gradient(#fff 0 0) 0 13px/9px 9px no-repeat, linear-gradient(#475569 0 0) 13px 13px/9px 9px no-repeat; }
+.grid { display: grid; gap: 1px; background: #1e293b; border: 1px solid #1e293b; margin-top: 54px; }
+.grid > div { background: #05070c; padding: 34px 34px 32px; }
+.num { font-family: JB; font-size: 20px; color: #3b82f6; letter-spacing: .12em; }
+.cell-t { font-family: SG; font-size: 38px; color: #fff; font-weight: 600; margin: 14px 0 12px; letter-spacing: -.02em; }
+.cell-d { font-size: 25px; line-height: 1.5; color: #94a3b8; }
+.big { font-family: SG; font-size: 104px; line-height: 1; letter-spacing: -.04em; font-weight: 500; color: #fff; }
+.good { color: #60a5fa !important; } .bad { color: #f87171 !important; } .amber { color: #fbbf24 !important; }
+.tile { width: 84px; height: 84px; background: #fff; border-radius: 18px; display: grid; place-items: center; flex: none; }
+.tile img { width: 58px; height: 58px; object-fit: contain; }
+table { border-collapse: collapse; width: 100%; margin-top: 46px; font-size: 28px; }
+th { text-align: left; font-family: JB; font-weight: 500; font-size: 19px; letter-spacing: .14em; text-transform: uppercase;
+      color: #64748b; padding: 0 24px 18px 0; border-bottom: 1px solid #334155; }
+td { padding: 20px 24px 20px 0; border-bottom: 1px solid #1e293b; vertical-align: top; color: #cbd5e1; }
+td.v { font-family: SG; font-size: 34px; color: #fff; font-weight: 500; white-space: nowrap; }
+.mono { font-family: JB; }
+.quote { font-family: JB; font-size: 24px; color: #e2e8f0; }
+s { color: #f87171; }
+.matrix { display: grid; grid-template-columns: repeat(20, 1fr); gap: 9px; padding: 30px; border: 1px solid #1e293b;
+          background: #05070c; width: 720px; }
+.mcol { display: grid; grid-template-rows: repeat(12, 1fr); gap: 9px; }
+.mcol i { aspect-ratio: 1; background: #2a3447; display: block; }
+.mcol i.now { background: #fff; box-shadow: 0 0 12px rgba(147,197,253,.8); }
+.mcol i.right { background: #3b82f6; box-shadow: 0 0 10px rgba(59,130,246,.6); }
+.mcol i.drift { background: #ef4444; box-shadow: 0 0 8px rgba(239,68,68,.45); }
+.legend { display: flex; gap: 36px; font-family: JB; font-size: 21px; color: #94a3b8; margin-top: 24px; }
+.legend span { display: inline-flex; gap: 12px; align-items: center; }
+.legend i { width: 16px; height: 16px; display: inline-block; }
+.flow { display: flex; align-items: stretch; gap: 0; margin-top: 60px; }
+.flow .st { flex: 1; border: 1px solid #1e293b; background: #05070c; padding: 30px 26px; position: relative; }
+.flow .st + .st { border-left: 0; }
+.flow .st::after { content: "→"; position: absolute; right: -22px; top: 24px; font-size: 36px; color: #3b82f6; z-index: 2;
+                    background: #000; line-height: 1; padding: 2px 0; }
+.flow .st:last-child::after { display: none; }
+.flow .t { font-family: SG; font-size: 31px; color: #fff; font-weight: 600; margin: 12px 0 10px; letter-spacing: -.02em; }
+.flow .d { font-size: 22px; color: #94a3b8; line-height: 1.45; }
+.tl { position: relative; margin-top: 70px; height: 360px; }
+.tl .axis { position: absolute; left: 0; right: 0; top: 150px; height: 2px; background: #334155; }
+.ev { position: absolute; top: 0; width: 250px; transform: translateX(-50%); text-align: center; }
+.ev .dot { width: 22px; height: 22px; margin: 139px auto 0; border: 2px solid #64748b; background: #000; }
+.ev .lab { position: absolute; top: 0; left: 0; right: 0; font-family: JB; font-size: 20px; color: #64748b; letter-spacing: .08em; }
+.ev .val { position: absolute; top: 40px; left: 0; right: 0; font-family: SG; font-size: 34px; color: #fff; font-weight: 600; }
+.ev .what { position: absolute; top: 190px; left: 0; right: 0; font-size: 22px; line-height: 1.4; color: #94a3b8; }
+.ev.dec .dot { background: #3b82f6; border-color: #3b82f6; box-shadow: 0 0 16px #3b82f6; }
+.ev.bad .dot { background: #ef4444; border-color: #ef4444; }
+.ev.bad .val { color: #f87171; }
+.ev.old .val { color: #7d8aa1; text-decoration: line-through; }
+.lane { font-family: JB; font-size: 20px; letter-spacing: .14em; text-transform: uppercase; color: #94a3b8;
+         margin: 40px 0 0; display: flex; align-items: center; gap: 14px; }
+.lane b { color: #fff; font-weight: 500; }
+.flow.tight { margin-top: 16px; }
+.flow.tight .st { padding: 24px 24px 22px; }
+.flow.tight .t { font-size: 28px; margin: 10px 0 8px; }
+.flow.tight .d { font-size: 21px; }
+.flow .st.hl { border-color: #3b82f6; background: #0b1424; }
+.mkt { position: relative; width: 620px; height: 620px; }
+.mkt div { position: absolute; left: 0; bottom: 0; border: 1px solid #334155; padding: 22px 24px; }
+.mkt .tam { width: 620px; height: 620px; background: #05070c; }
+.mkt .sam { width: 400px; height: 400px; background: #0b1424; border-color: #1d4ed8; }
+.mkt .som { width: 200px; height: 200px; background: #3b82f6; border-color: #3b82f6; box-shadow: 0 0 40px rgba(59,130,246,.45); }
+.mkt b { display: block; font-family: SG; font-size: 40px; letter-spacing: -.02em; }
+.mkt span { font-family: JB; font-size: 18px; letter-spacing: .14em; color: #94a3b8; }
+.mkt .som span, .mkt .som b { color: #fff; }
+.answer { border: 1px solid #1e293b; background: #05070c; padding: 34px 40px; border-top: 3px solid #3b82f6; }
+
+.row { display: flex; align-items: stretch; margin-top: 14px; }
+.bx { flex: 1; border: 1px solid #1e293b; background: #05070c; padding: 16px 18px; position: relative; }
+.bx + .bx { border-left: 0; }
+.bx::after { content: "\2192"; position: absolute; right: -16px; top: 14px; font-size: 26px; color: #3b82f6; z-index: 2;
+  background: #000; line-height: 1; }
+.bx:last-child::after { display: none; }
+.bx .n { font-family: JB; font-size: 14px; letter-spacing: .12em; color: #3b82f6; text-transform: uppercase; }
+.bx .t { font-family: SG; font-size: 24px; color: #fff; font-weight: 600; margin: 6px 0 4px; letter-spacing: -.01em; }
+.bx .d { font-size: 17px; line-height: 1.4; color: #94a3b8; }
+.bx.db { border-color: #3b82f6; background: #0b1424; }
+.bx.ai { border-color: #7c3aed; background: #120b24; }
+.bx.ai .n { color: #a78bfa; }
+.ln { font-family: JB; font-size: 17px; letter-spacing: .14em; text-transform: uppercase; color: #fff; margin-top: 30px; }
+.ln span { color: #64748b; }
+.keys { display: flex; gap: 34px; margin-top: 30px; font-size: 19px; color: #94a3b8; }
+.keys i { display: inline-block; width: 14px; height: 14px; margin-right: 10px; vertical-align: -1px; }
+</style></head><body>
+<section class="slide" style="padding-top:220px">
+  <div class="wm" style="font-size:34px"><span class="mk" style="width:30px;height:30px;background-size:13px 13px"></span>PRECEDENT
+    <span class="mono" style="font-size:22px;color:#3b82f6;font-weight:400">.ledger</span></div>
+  <h1 style="margin-top:70px">Architecture</h1>
+  <p class="lead">How the data is loaded, how a question becomes an answer with proof, how search works,
+    and where it all runs. Access is enforced by the database; the ledger decides; AI only reads and rewords, and is checked.</p>
+  <div class='foot'><span class='wm' style='font-size:18px'><span class='mk'></span>PRECEDENT</span><span>INNOVEDAM 2026 · PS-01 The Missing Context</span><span>01 / 04</span></div>
+</section>
+<section class="slide" style="padding-top:80px">
+  <div class="k">Architecture: how data flows through Precedent</div>
+  <div class="ln">1 · Loading <span>(once, when the data arrives)</span></div>
+  <div class="row">
+    <div class="bx"><div class="n">Source</div><div class="t">Excel workbook</div><div class="d">100 documents, 500 messages, 20 meetings, 50 tasks, access rules</div></div>
+    <div class="bx"><div class="n">data.py</div><div class="t">Validate</div><div class="d">Columns, unique IDs, links. Anything wrong: stop</div></div>
+    <div class="bx"><div class="n">corpus.py</div><div class="t">One record shape</div><div class="d">ID, project, time, author, visibility, text</div></div>
+    <div class="bx ai"><div class="n">acts.py · FLAN-T5 (opt-in)</div><div class="t">Label each record</div><div class="d">Decision, change, idea, rumour, old repeat, question</div></div>
+    <div class="bx db"><div class="n">PostgreSQL 17</div><div class="t">Store, in one transaction</div><div class="d">records + claims, with row-level security</div></div>
+  </div>
+  <div class="ln">2 · Asking <span>(every request)</span></div>
+  <div class="row">
+    <div class="bx"><div class="n">Web · CLI · API · MCP</div><div class="t">Question + role</div><div class="d">Same engine behind all four</div></div>
+    <div class="bx"><div class="n">FastAPI · auth.py</div><div class="t">Who is asking?</div><div class="d">Role from login (JWT), never from the question</div></div>
+    <div class="bx db"><div class="n">Row-level security</div><div class="t">Only your rows</div><div class="d">Role set per transaction. No role: 0 rows</div></div>
+    <div class="bx ai"><div class="n">answer.py · FLAN-T5</div><div class="t">Read the question</div><div class="d">Rules first; trained model if unsure; validated</div></div>
+    <div class="bx"><div class="n">ledger.py</div><div class="t">Decide</div><div class="d">Access &rarr; time &rarr; authority &rarr; replacement</div></div>
+    <div class="bx"><div class="n">compose · insights · search</div><div class="t">Answer + proof</div><div class="d">Cited answer, evidence, drift, labelled search</div></div>
+    <div class="bx ai"><div class="n">Optional · verify.py</div><div class="t">Plain English</div><div class="d">Qwen3-4B rewords; HHEM-2.1 + fact lock check</div></div>
+  </div>
+  <div class="ln">3 · Where it runs</div>
+  <div class="row">
+    <div class="bx"><div class="n">Laptop (full)</div><div class="t">scripts/demo.ps1</div><div class="d">PostgreSQL in Docker, models on the GPU, Qwen3 via Ollama, 18-step preflight</div></div>
+    <div class="bx"><div class="n">Container</div><div class="t">Docker Compose</div><div class="d">postgres &rarr; setup + ingest &rarr; api. Image on GHCR</div></div>
+    <div class="bx"><div class="n">Live site</div><div class="t">Vercel</div><div class="d">Workbook in memory, access checked in the app, no models</div></div>
+    <div class="bx"><div class="n">Every change</div><div class="t">GitHub Actions</div><div class="d">Lint, 275 tests on PostgreSQL, browser tests, container smoke test</div></div>
+  </div>
+  <div class="keys"><span><i style="background:#3b82f6"></i>database enforces access</span><span><i style="background:#7c3aed"></i>AI, always checked</span><span><i style="background:#334155"></i>plain code, same answer every time</span></div>
+  <div class='foot'><span class='wm' style='font-size:18px'><span class='mk'></span>PRECEDENT</span><span>The ledger decides; AI only reads and rewords, and is checked</span><span>02 / 04</span></div>
+</section>
+<section class="slide">
+  <div class="k">Under the hood: the backend and search</div>
+  <h2 style="font-size:62px">What happens when you press <span class="good">Ask</span> or <span class="good">Search</span>.</h2>
+  <div class="lane"><b>When you ask a question</b></div>
+  <div class="flow tight">
+    <div class="st"><div class="num">1 · WEBSITE</div><div class="t">You ask</div><div class="d">The page sends your question and your role to our server.</div></div>
+    <div class="st"><div class="num">2 · SERVER</div><div class="t">Who are you?</div><div class="d">FastAPI (Python) gets your role from your login (in the demo: the role you picked), never from the question.</div></div>
+    <div class="st hl"><div class="num">3 · DATABASE</div><div class="t">Only your rows</div><div class="d">PostgreSQL hands over only the records your role may read.</div></div>
+    <div class="st"><div class="num">4 · RECORD BOOK</div><div class="t">Pick the answer</div><div class="d">Understands the question, replays the decisions, finds the official one.</div></div>
+    <div class="st"><div class="num">5 · BACK TO YOU</div><div class="t">Answer + proof</div><div class="d">The answer, why it changed, and the record IDs that prove it.</div></div>
+  </div>
+  <div class="lane"><b>When you search with words</b></div>
+  <div class="flow tight">
+    <div class="st"><div class="num">1 · YOU TYPE</div><div class="t">&ldquo;Friday 20:00&rdquo;</div><div class="d">Any words, like a normal search box.</div></div>
+    <div class="st hl"><div class="num">2 · ONLY YOUR ROWS</div><div class="t">Search your records only</div><div class="d">Built fresh for your role, so secret records can&rsquo;t even affect the ranking.</div></div>
+    <div class="st"><div class="num">3 · RANK</div><div class="t">Best matches first</div><div class="d">BM25, the classic way search engines score how well words match.</div></div>
+    <div class="st"><div class="num">4 · LABEL</div><div class="t">Trust or not?</div><div class="d">Each result is tagged: <b class="good">official</b>, <b>replaced</b>, <b class="amber">never approved</b> or <b>old</b>.</div></div>
+  </div>
+  <p class="lead" style="font-size:29px;margin-top:40px">A normal search shows you the matches. <b>Ours also tells you which ones to believe.</b></p>
+  <div class='foot'><span class='wm' style='font-size:18px'><span class='mk'></span>PRECEDENT</span><span>Python · FastAPI · PostgreSQL (in Docker)</span><span>03 / 04</span></div>
+</section>
+<section class="slide">
+  <div class="k">How it is built</div>
+  <div class="flow" style="margin-top:46px">
+    <div class="st"><div class="num">DATA</div><div class="t">Excel file</div><div class="d">100 documents, 500 messages, 20 meetings, 50 tasks</div></div>
+    <div class="st"><div class="num">STORE</div><div class="t">PostgreSQL database</div><div class="d">Hides secret rows by role</div></div>
+    <div class="st"><div class="num">BRAIN</div><div class="t">The record book</div><div class="d">Python: sorts records, replays time, picks the official answer</div></div>
+    <div class="st"><div class="num">AI</div><div class="t">FLAN-T5 · HHEM · Qwen3</div><div class="d">Runs on our laptop; every output checked</div></div>
+    <div class="st"><div class="num">WAYS TO USE IT</div><div class="t">4 ways in</div><div class="d">Website, command line, API and AI agents. Same answer everywhere.</div></div>
+  </div>
+  <div style="display:flex;gap:18px;flex-wrap:wrap;margin-top:70px">
+    <div style='display:flex;flex-direction:column;align-items:center;gap:12px;width:112px'><div class='tile'><img src='file:///C:/Users/SHUBHAM/Documents/Netrunners/docs/slides/logos/python.svg' alt=''></div><span style='font-size:19px;color:#94a3b8;white-space:nowrap'>Python</span></div><div style='display:flex;flex-direction:column;align-items:center;gap:12px;width:112px'><div class='tile'><img src='file:///C:/Users/SHUBHAM/Documents/Netrunners/docs/slides/logos/fastapi.svg' alt=''></div><span style='font-size:19px;color:#94a3b8;white-space:nowrap'>FastAPI</span></div><div style='display:flex;flex-direction:column;align-items:center;gap:12px;width:112px'><div class='tile'><img src='file:///C:/Users/SHUBHAM/Documents/Netrunners/docs/slides/logos/postgresql.svg' alt=''></div><span style='font-size:19px;color:#94a3b8;white-space:nowrap'>PostgreSQL</span></div><div style='display:flex;flex-direction:column;align-items:center;gap:12px;width:112px'><div class='tile'><img src='file:///C:/Users/SHUBHAM/Documents/Netrunners/docs/slides/logos/pytorch.svg' alt=''></div><span style='font-size:19px;color:#94a3b8;white-space:nowrap'>PyTorch</span></div><div style='display:flex;flex-direction:column;align-items:center;gap:12px;width:112px'><div class='tile'><img src='file:///C:/Users/SHUBHAM/Documents/Netrunners/docs/slides/logos/huggingface-color.svg' alt=''></div><span style='font-size:19px;color:#94a3b8;white-space:nowrap'>Hugging Face</span></div><div style='display:flex;flex-direction:column;align-items:center;gap:12px;width:112px'><div class='tile'><img src='file:///C:/Users/SHUBHAM/Documents/Netrunners/docs/slides/logos/qwen.svg' alt=''></div><span style='font-size:19px;color:#94a3b8;white-space:nowrap'>Qwen3</span></div><div style='display:flex;flex-direction:column;align-items:center;gap:12px;width:112px'><div class='tile'><img src='file:///C:/Users/SHUBHAM/Documents/Netrunners/docs/slides/logos/ollama.svg' alt=''></div><span style='font-size:19px;color:#94a3b8;white-space:nowrap'>Ollama</span></div><div style='display:flex;flex-direction:column;align-items:center;gap:12px;width:112px'><div class='tile'><img src='file:///C:/Users/SHUBHAM/Documents/Netrunners/docs/slides/logos/docker.svg' alt=''></div><span style='font-size:19px;color:#94a3b8;white-space:nowrap'>Docker</span></div><div style='display:flex;flex-direction:column;align-items:center;gap:12px;width:112px'><div class='tile'><img src='file:///C:/Users/SHUBHAM/Documents/Netrunners/docs/slides/logos/githubactions.svg' alt=''></div><span style='font-size:19px;color:#94a3b8;white-space:nowrap'>Actions</span></div><div style='display:flex;flex-direction:column;align-items:center;gap:12px;width:112px'><div class='tile'><img src='file:///C:/Users/SHUBHAM/Documents/Netrunners/docs/slides/logos/vercel.svg' alt=''></div><span style='font-size:19px;color:#94a3b8;white-space:nowrap'>Vercel</span></div><div style='display:flex;flex-direction:column;align-items:center;gap:12px;width:112px'><div class='tile'><img src='file:///C:/Users/SHUBHAM/Documents/Netrunners/docs/slides/logos/pytest.svg' alt=''></div><span style='font-size:19px;color:#94a3b8;white-space:nowrap'>pytest</span></div><div style='display:flex;flex-direction:column;align-items:center;gap:12px;width:112px'><div class='tile'><img src='file:///C:/Users/SHUBHAM/Documents/Netrunners/docs/slides/logos/playwright.svg' alt=''></div><span style='font-size:19px;color:#94a3b8;white-space:nowrap'>Playwright</span></div>
+  </div>
+  <p class="lead" style="font-size:31px;margin-top:64px">Everything runs on one laptop. The database runs in <b>Docker</b>, the AI runs on the
+    <b>graphics card</b>, and Qwen3 runs through <b>Ollama</b>. The same code is also live on <b>Vercel</b> (without the AI) for anyone to try.</p>
+  <div class='foot'><span class='wm' style='font-size:18px'><span class='mk'></span>PRECEDENT</span><span>Free, open-source tools</span><span>04 / 04</span></div>
+</section></body></html>
