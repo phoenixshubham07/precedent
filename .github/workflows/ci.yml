@@ -122,6 +122,8 @@ jobs:
             | python3 -c "import json,sys; b=json.load(sys.stdin); assert b['not_visible']==4 and b['changes']"
           curl --fail --silent "http://localhost:8000/api/v1/search?role=Staff&q=ember+mobile+support+coverage" \
             | python3 -c "import json,sys; b=json.load(sys.stdin); assert all(h['project_id']!='P005' for h in b['hits'])"
+      - name: Demo preflight inside the container (every step of docs/demo.md, on PostgreSQL)
+        run: docker compose exec -T api precedent preflight --no-rewrite
       - name: Row-level security as the app role
         run: >
           docker compose exec -T api precedent db check

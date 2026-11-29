@@ -204,6 +204,15 @@ def _cmd_serve(args: argparse.Namespace) -> int:
     return 0
 
 
+def _cmd_preflight(args: argparse.Namespace) -> int:
+    from precedent.preflight import http_fetch, report, run
+
+    print(f"Preflight against {args.url}")
+    text, code = report(run(http_fetch(args.url), rewrite=not args.no_rewrite))
+    print(text)
+    return code
+
+
 # --- ML pipeline -------------------------------------------------------------------------
 
 
@@ -486,6 +495,11 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--host", default="127.0.0.1")
     p.add_argument("--port", type=int, default=8000)
     p.set_defaults(func=_cmd_serve)
+
+    p = sub.add_parser("preflight", help="walk the demo script against a running server")
+    p.add_argument("--url", default="http://127.0.0.1:8000")
+    p.add_argument("--no-rewrite", action="store_true", help="skip the local-LLM rewrite step")
+    p.set_defaults(func=_cmd_preflight)
 
     p = sub.add_parser("token", help="issue a signed role token (needs $PRECEDENT_AUTH_SECRET)")
     p.add_argument("--role", required=True)

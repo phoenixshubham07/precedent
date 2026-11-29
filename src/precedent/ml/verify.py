@@ -126,6 +126,8 @@ def llm_rewrite(
             "format": REWRITE_SCHEMA,
             "messages": [{"role": "user", "content": prompt}],
             "options": {"temperature": 0.2, "seed": 1, "num_predict": 320},
+            # Loading the model costs ~12 s; Ollama's default unloads it after 5 idle minutes.
+            "keep_alive": "30m",
         }
     ).encode()
     req = urllib.request.Request(
