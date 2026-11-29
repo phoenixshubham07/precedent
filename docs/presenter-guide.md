@@ -1,8 +1,8 @@
 # Precedent: the presenter's guide
 
 Everything you need to understand Precedent and present it: what problem it solves, how it works
-inside (step by step, with a real example), how it was built, what to say on each slide, and how to
-answer the questions teachers are likely to ask. No prior knowledge assumed.
+inside (step by step, with a real example), how it was built, who would buy it, what to say on each
+slide, and how to answer the questions teachers are likely to ask. No prior knowledge assumed.
 
 The slides that go with this guide are in [Precedent-slides.pdf](Precedent-slides.pdf).
 
@@ -31,8 +31,12 @@ documents, 500 chat messages, 20 meeting notes and 50 tasks. Our track, **PS-01 
 Context"**, asks: *can you recover what was decided, and why, without asking the person who
 decided it?*
 
-Here is what really happened on one project, **Atlas checkout**, in the order it was written. The
-question is simple: *"What is the release window?"*
+The 20 projects all have names, such as Atlas checkout, Beacon analytics, Cedar onboarding and Ember
+mobile. Each project has one main decision (a release window, a retention period, a support
+coverage, and so on), and every project goes through the same messy life cycle.
+
+Here is what really happened on one of them, **Atlas checkout** (project P001), in the order it was
+written. The question is simple: *"What is the release window?"*
 
 | Date | Record | What it says | What it really is |
 |---|---|---|---|
@@ -54,7 +58,9 @@ The right answer is **Tuesday 10:00**. But notice:
 A search engine, or a chatbot that answers from search results, sees twelve records that mention a
 release window and tends to trust whatever looks most relevant or most recent. Here, that is wrong.
 
-This is not one unlucky project. We measured the whole dataset:
+Atlas checkout is just the example we use because it is the first project. The same pattern, with
+a proposal, an approval, a revision, rumours and old values repeated, happens on **every one of the
+20 projects**. We measured the whole dataset:
 
 - **240** records state a decision value. Only **40** of them match the decision in force today.
 - On **all 20** projects, the newest of those records is a wrong one.
@@ -121,7 +127,14 @@ force, citing the case file.
 
 ### Step 0: the data
 
-The dataset is one Excel workbook. Precedent turns every document, message, meeting and task into
+The dataset is one Excel workbook (`data/raw/PS01_Missing_Context.xlsx`). You can browse it on the
+app's start page: scroll down to **The data**, pick a sheet at the bottom (like Excel's sheet tabs),
+filter by project, and switch the reader between External, Staff and Manager to see the rows each
+role may read. The workbook is shown through the same access check as the rest of the app, so Staff
+sees 80 of the 100 documents and External sees none.
+
+The workbook's sheets: People (30), Projects (20), Documents (100), Messages (500), Meetings (20),
+Tasks (50), Access rules (3 roles) and Practice queries. Precedent turns every document, message, meeting and task into
 the same shape, a **record**: an ID (like D003), a type, a project, a time, an author, a
 **visibility** (Internal or Restricted) and the text. Documents also have a **status** (Draft,
 Approved, Unapproved, Reference) and sometimes a "supersedes" link saying which document they
@@ -290,7 +303,7 @@ The rule to remember: **the ledger decides; AI only reads and rephrases, and is 
 | Reading unseen question styles (fine-tuned FLAN-T5) | 68.0% → **99.1%** |
 | Reading rewritten records (fine-tuned FLAN-T5) | 12.6% → **99.3%** |
 | Wrong values let through by the answer checker | HHEM alone 29/30 → with fact lock **0/30** |
-| Automated tests run on every code change | **264**, plus database and browser tests |
+| Automated tests run on every code change | **266**, plus database and browser tests |
 
 Honest limits (say these if asked; it shows maturity):
 
@@ -316,7 +329,7 @@ Honest limits (say these if asked; it shows maturity):
 | **FLAN-T5-base** | Small open language model from Google | Fine-tuned twice: to read questions, and to label records |
 | **HHEM-2.1** | Open model from Vectara that detects unsupported claims | Checking every rewritten sentence |
 | **Qwen3-4B + Ollama** | Open language model, run locally | Plain-English rewrites; also generated the training paraphrases |
-| **pytest, Playwright** | Testing tools | 264 automated tests, including a real browser clicking through the demo |
+| **pytest, Playwright** | Testing tools | 266 automated tests, including a real browser clicking through the demo |
 | **GitHub Actions** | Automation on GitHub | Runs every test on every change, builds the container, publishes releases |
 | **Vercel** | Web hosting | The public live demo |
 | **MCP** | A standard way for AI assistants to use tools | Lets an AI agent ask Precedent questions, with the agent's role fixed |
@@ -350,6 +363,57 @@ Everything runs **locally**: no paid AI service, no internet needed for the demo
 
 Every important choice is written down as a decision record in [docs/decisions/](decisions/), and
 there is a dated diary in [docs/devlog.md](devlog.md).
+
+---
+
+## 7b. Who would buy it: market and go-to-market
+
+Teachers may ask "is this a business?" Here is the short version. The full plan, with every source,
+is in [gtm.md](gtm.md).
+
+**TAM, SAM, SOM in plain words.** Think of a pizza:
+
+- **TAM (total addressable market)** is the whole pizza: everything companies worldwide spend on
+  software to find information inside their own systems ("enterprise search"). About
+  **$6.7 billion** in 2025, growing about 9% a year (IMARC Group).
+- **SAM (serviceable available market)** is the slice we can actually serve with our first product:
+  India's tech industry, about **5.8 million** people (NASSCOM, 2025), at **$120 per person per
+  year** ($10 a month). That is about **$700 million a year**.
+- **SOM (serviceable obtainable market)** is the bite we could realistically win in three years:
+  **0.5%** of SAM, about 29,000 seats, for example 100 companies with 300 people each. About
+  **$3.5 million a year**.
+
+**Why companies would pay.** IDC estimates knowledge workers spend about 30% of their day looking
+for information. Worse, on our data the newest record was wrong on every project, so people who do
+find something often act on the wrong answer.
+
+**Go-to-market (how we would reach customers):**
+
+1. **Who first:** Indian software companies with 200 to 2,000 employees, including global
+   capability centres (GCCs). The users are engineering and product teams; the buyer is the VP
+   Engineering or CTO.
+2. **How we get in:** a free "decision drift audit". The company connects Slack and its documents,
+   and gets a one-page report of decisions people are still getting wrong. The report sells the
+   product.
+3. **Price:**
+   - free for up to 25 users;
+   - then $10 per user per month;
+   - a self-hosted enterprise plan where all data and AI models stay on the company's own servers.
+4. **How we grow:** a Slack and Microsoft Teams app and an Atlassian Marketplace listing, so people
+   ask where they already work. Then regulated industries (fintech, healthtech), where "what was
+   the rule on this date, and who could see it" matters for audits.
+
+**Competition.** Enterprise search tools such as Glean are reported at roughly $35–75 per user per
+month. AI built into tools (Copilot, Notion AI, Confluence AI) answers from search results. Both
+show what was said. Precedent shows which decision is in force, as of any date, and who may know
+it, and it can run entirely self-hosted.
+
+**Honest gaps (say these if asked):**
+- Today Precedent reads one workbook; a real product needs connectors for Slack, Teams,
+  Confluence, Jira and Google Drive.
+- Accuracy must be re-measured on real company writing.
+- Big customers will ask for a security certification (SOC 2).
+- The price is our assumption, to test with the first customers.
 
 ---
 
@@ -387,11 +451,20 @@ The final assessment gives **8 minutes**: 1 problem, 1 architecture, 3 live demo
 11. **Security.** "No role, zero rows. Red-team: zero leaks."
 12. **Results.** Read three numbers: 900/900, 20/20 vs 10/20, 0 leaks.
 13. **How it's built.** The architecture and the tools.
-14. **Engineering.** Tests, automation, Docker, live site. Then go to the live demo.
+14. **The market.** "Enterprise search is a $6.7 billion market. We start with India's tech
+    industry: about $700 million a year at $10 per user. Our three-year goal is 0.5% of that, about
+    $3.5 million a year."
+15. **Go-to-market.** "We get in with a free drift report from a company's own Slack and documents,
+    then charge $10 per user, and grow through Slack, Teams and Atlassian."
+16. **Engineering.** Tests, automation, Docker, live site. Then go to the live demo.
+
+If time is short, cover slides 14 and 15 together in 30 seconds, or keep them for questions.
 
 ### The 3-minute live demo
 
-1. Open the app, choose **Staff**. Atlas checkout shows **Tuesday 10:00**, set by D003.
+0. (Optional, 20 seconds.) On the start page, scroll to **The data** and click **Atlas checkout's
+   documents**: the raw rows from the Excel file, where the newest documents are not the decision.
+1. Scroll back up, choose **Staff**. Atlas checkout shows **Tuesday 10:00**, set by D003.
 2. Scroll: **2 of 12** records are right; **6 people** still say something else.
 3. Timeline: click **D** (first approval) to see Friday 18:00, then **P** (proposal) to see "no
    decision yet". Click **Now**.
@@ -456,6 +529,21 @@ benchmark command answers any question sheet in the jury's format.
 For 670 records, one database that can enforce access is safer than two copies of the data where
 one doesn't enforce it. PostgreSQL can also do vector search later (pgvector).
 
+**"Is there a market for this? How would you make money?"**
+Enterprise search alone is about $6.7 billion a year. We would start with India's tech companies
+(about $700 million a year at $10 per user per month), get in with a free drift report on the
+company's own data, and aim for 0.5% of that in three years. Details: section 7b and
+[gtm.md](gtm.md).
+
+**"Who are your competitors?"**
+Enterprise search (like Glean) and the AI assistants built into tools (Copilot, Notion AI). They
+find what was said. Precedent decides which decision is in force, as of any date, and respects
+access in the database. It can also run fully self-hosted.
+
+**"What does Precedent need before a company could use it?"**
+Connectors for Slack, Teams, Confluence, Jira and Google Drive (today it reads one workbook),
+accuracy checked on that company's real writing, and a security review.
+
 **"What are the limitations?"**
 Synthetic data with patterns; real text would need some human-labelled examples. Search is keyword
 only. Drift shows disagreement, not proof that someone ignored a decision.
@@ -489,6 +577,9 @@ with licences, and what was written for this project.
 | **Container (Docker)** | A packaged app that runs the same everywhere |
 | **MCP** | A standard way for AI assistants to call tools |
 | **JWT** | A signed token proving who someone is and their role |
+| **TAM / SAM / SOM** | Total market / the part we can serve / the part we can realistically win |
+| **GTM** | Go-to-market: who we sell to first, at what price, and how we reach them |
+| **GCC** | Global capability centre: an Indian office of a foreign company, doing its tech work |
 
 ---
 
@@ -498,5 +589,6 @@ with licences, and what was written for this project.
 - Source code: https://github.com/phoenixshubham07/precedent
 - Demo video: https://github.com/phoenixshubham07/precedent/releases/download/v1.2.0/Precedent-demo.mp4
 - Slides: [Precedent-slides.pdf](Precedent-slides.pdf)
+- Market and go-to-market plan: [gtm.md](gtm.md)
 - Full technical README: [../README.md](../README.md)
 - Architecture: [architecture.md](architecture.md) · Evaluation: [evaluation.md](evaluation.md)

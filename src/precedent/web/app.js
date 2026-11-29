@@ -850,6 +850,99 @@ function renderMatrix() {
       el("span", { class: `cell ${kind[k] || "k-noise"}`, style: `animation-delay:${(c * 45 + r * 30) / 1000}s` })))));
 }
 
+// ---------------------------------------------------------------- the workbook on the entry screen
+
+// Row counts of the released workbook (public facts about the dataset, also on the slides).
+// Rows themselves always come from the API, through the reader's access view.
+const RELEASED = { Documents: 100, Messages: 500, Meetings: 20, Tasks: 50 };
+const wb = { role: "Staff", sheet: "Documents", project: "", find: "", cache: {} };
+
+async function loadWorkbook() {
+  if (!wb.cache[wb.role]) {
+    try {
+      wb.cache[wb.role] = await api(`/api/v1/workbook?${query({ role: wb.role })}`);
+    } catch (err) {
+      $("#wb-status").textContent = `Could not load the workbook: ${err.message}`;
+      return;
+    }
+  }
+  renderWorkbook();
+}
+
+function renderWorkbook() {
+  const data = wb.cache[wb.role];
+  if (!data) return;
+  $("#wb-roles").replaceChildren(...ROLES.map((r) =>
+    el("button", { type: "button", role: "radio", "aria-checked": String(r === wb.role), tabindex: r === wb.role ? "0" : "-1", onclick: () => { wb.role = r; loadWorkbook(); } }, r)));
+  $("#wb-tabs").replaceChildren(...data.sheets.map((s) =>
+    el("button", { type: "button", role: "tab", "aria-selected": String(s.name === wb.sheet), tabindex: s.name === wb.sheet ? "0" : "-1", "aria-controls": "wb-sheet", onclick: () => { wb.sheet = s.name; renderWorkbook(); } },
+      s.name.replace("_", " "), el("span", { class: "wb-n" }, s.rows.length))));
+  const projects = data.sheets.find((s) => s.name === "Projects").rows;
+  const select = $("#wb-project");
+  if (select.options.length === 1) {
+    for (const [pid, name] of projects) select.append(el("option", { value: pid }, `${pid} · ${name}`));
+  }
+  select.value = wb.project;
+
+  const sheet = data.sheets.find((s) => s.name === wb.sheet);
+  const pcol = sheet.columns.indexOf("project_id");
+  const needle = wb.find.trim().toLowerCase();
+  const rows = sheet.rows.filter((row) =>
+    (!wb.project || pcol < 0 || row[pcol] === wb.project) &&
+    (!needle || row.some((v) => String(v ?? "").toLowerCase().includes(needle))));
+  const wide = new Set(["body", "transcript_excerpt"]);
+  $("#wb-table thead").replaceChildren(el("tr", {}, ...sheet.columns.map((c) => el("th", { scope: "col" }, c))));
+  $("#wb-table tbody").replaceChildren(...rows.map((row) => el("tr", {}, ...row.map((v, i) => {
+    const col = sheet.columns[i];
+    const text = v ?? "";
+    const cls = wide.has(col) ? "wide"
+      : col === "status" || col === "visibility" || col === "can_open" ? `tag t-${String(text).toLowerCase().replace(/[^a-z]/g, "")}` : "";
+    return el("td", { class: cls }, text);
+  }))));
+  if (!rows.length) {
+    $("#wb-table tbody").append(el("tr", {}, el("td", { class: "wb-empty", colspan: sheet.columns.length },
+      sheet.rows.length ? "No rows match the filter." : `${data.role} may read no rows on this sheet.`)));
+  }
+  $("#wb-sheet").scrollTop = 0;
+
+  const total = RELEASED[sheet.name];
+  const parts = [`${data.role} · ${sheet.name.replace("_", " ")}`];
+  parts.push(total ? `${sheet.rows.length} of the ${total} rows in the released workbook` : `${sheet.rows.length} rows`);
+  if (total && sheet.rows.length < total) parts.push(`the other ${total - sheet.rows.length} are outside what ${data.role} may read`);
+  if (rows.length !== sheet.rows.length) parts.push(`${rows.length} match the filter`);
+  $("#wb-status").textContent = parts.join(" · ");
+}
+
+// Export what is on screen: the current reader's rows for this sheet, as CSV.
+function exportSheet() {
+  const data = wb.cache[wb.role];
+  if (!data) return;
+  const sheet = data.sheets.find((s) => s.name === wb.sheet);
+  const cell = (v) => `"${String(v ?? "").replaceAll('"', '""')}"`;
+  const csv = [sheet.columns, ...sheet.rows].map((row) => row.map(cell).join(",")).join("\r\n");
+  // A byte-order mark so Excel opens the UTF-8 file with the right characters.
+  const url = URL.createObjectURL(new Blob(["\uFEFF" + csv], { type: "text/csv;charset=utf-8" }));
+  const a = el("a", { href: url, download: `PS01_${sheet.name}_${data.role}.csv` });
+  document.body.append(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+function initWorkbook() {
+  $("#wb-export").addEventListener("click", exportSheet);
+  $("#wb-project").addEventListener("change", (e) => { wb.project = e.target.value; renderWorkbook(); });
+  $("#wb-find").addEventListener("input", debounce((e) => { wb.find = e.target.value; renderWorkbook(); }, 150));
+  $("#wb-atlas").addEventListener("click", () => {
+    Object.assign(wb, { role: "Staff", sheet: "Documents", project: "P001", find: "" });
+    $("#wb-find").value = "";
+    loadWorkbook();
+  });
+  arrowKeys($("#wb-roles"), "[role=radio]", (b) => { wb.role = b.textContent; loadWorkbook(); });
+  arrowKeys($("#wb-tabs"), "[role=tab]", (b) => { wb.sheet = b.firstChild.textContent.replace(" ", "_"); renderWorkbook(); });
+  loadWorkbook();
+}
+
 function storedRole() {
   try {
     const fromUrl = new URLSearchParams(location.search).get("role");
@@ -893,6 +986,7 @@ async function describeMode() {
 
 document.addEventListener("DOMContentLoaded", async () => {
   renderMatrix();
+  initWorkbook();
   renderRoles();
   for (const b of document.querySelectorAll("#gate .role-card")) b.addEventListener("click", () => enter(b.dataset.role));
   $("#home").addEventListener("click", showGate);

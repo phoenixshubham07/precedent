@@ -147,7 +147,13 @@ def test_every_restricted_record_id_is_a_plain_404(role, secrets):
 
 @pytest.mark.parametrize("role", ROLES)
 def test_listings_and_handover_never_leak(role, secrets):
-    for path in ("/api/v1/projects", "/api/v1/roles", "/api/v1/people", "/api/v1/span"):
+    for path in (
+        "/api/v1/projects",
+        "/api/v1/roles",
+        "/api/v1/people",
+        "/api/v1/span",
+        "/api/v1/workbook",
+    ):
         assert scan(client.get(path, params={"role": role}).json(), secrets) == [], path
     people = client.get("/api/v1/people", params={"role": "Staff"}).json()
     for person in people:

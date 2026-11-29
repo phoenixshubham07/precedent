@@ -359,6 +359,40 @@ def test_entry_screen_chooses_the_role(base_url):
         raise
 
 
+def test_entry_screen_shows_the_workbook_through_the_access_view(base_url):
+    try:
+        with playwright.sync_playwright() as p:
+            browser = p.chromium.launch()
+            pg = browser.new_page(viewport={"width": 1400, "height": 900})
+            errors: list[str] = []
+            pg.on("pageerror", lambda e: errors.append(str(e)))
+            pg.goto(base_url)
+            pg.wait_for_selector("#wb-table tbody tr")
+            assert "80 of the 100 rows" in pg.text_content("#wb-status")
+            pg.click("#wb-atlas")
+            pg.wait_for_function("document.querySelectorAll('#wb-table tbody tr').length === 5")
+            assert pg.locator("#wb-table tbody tr").first.text_content().startswith("D001")
+            pg.click("#wb-roles button:has-text('External')")
+            pg.wait_for_function(
+                "document.querySelector('#wb-status').textContent.startsWith('External')"
+            )
+            assert pg.locator("#wb-table .wb-empty").count() == 1
+            pg.click("#wb-roles button:has-text('Manager')")
+            pg.wait_for_function(
+                "document.querySelector('#wb-status').textContent.startsWith('Manager')"
+            )
+            pg.select_option("#wb-project", "")
+            pg.wait_for_function(
+                "document.querySelector('#wb-status').textContent.includes('100 of the 100')"
+            )
+            browser.close()
+            assert errors == []
+    except playwright.Error as exc:
+        if "Executable doesn't exist" in str(exc):
+            pytest.skip("Playwright Chromium not installed")
+        raise
+
+
 def test_register_and_folio_scroll_independently(page):
     value_is(page, "Tuesday 10:00")
     page.set_viewport_size({"width": 1400, "height": 600})

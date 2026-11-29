@@ -77,6 +77,29 @@
         comes from a signed token issued by the company's identity provider; the database enforces it either way.
         <a href="deck.html">Slides</a> · <a href="docs">API</a></p>
     </div>
+
+    <section class="gate-data" aria-labelledby="wb-title">
+      <div class="wb-head">
+        <div>
+          <p class="kicker">The data</p>
+          <h2 id="wb-title" class="wb-title">One Excel workbook, the organizers' released dataset.</h2>
+          <p class="wb-lede">Every answer comes from these rows. They are shown through the same access layer as the app,
+            so switch the reader to see what each role may read. Try <button type="button" class="linkish" id="wb-atlas">Atlas checkout's documents</button>:
+            the newest ones are not the decision.</p>
+        </div>
+        <button type="button" class="wb-download" id="wb-export" title="Only the rows the selected reader may read">Export sheet .csv <span aria-hidden="true">↓</span></button>
+      </div>
+      <div class="wb-controls">
+        <div class="wb-reader segmented" role="radiogroup" aria-label="Read the workbook as" id="wb-roles"></div>
+        <label class="wb-filter"><span class="mono">Project</span><select id="wb-project"><option value="">All projects</option></select></label>
+        <label class="wb-filter wb-grow"><span class="mono">Find</span><input id="wb-find" type="search" placeholder="Filter rows, e.g. Friday 20:00" autocomplete="off"></label>
+      </div>
+      <div class="wb-sheet" id="wb-sheet" tabindex="0" aria-label="Workbook rows">
+        <table class="wb-table" id="wb-table"><thead></thead><tbody></tbody></table>
+      </div>
+      <div class="wb-tabs" role="tablist" aria-label="Sheet" id="wb-tabs"></div>
+      <p class="wb-status mono" id="wb-status" aria-live="polite"></p>
+    </section>
   </section>
 
   <div id="app" class="app">

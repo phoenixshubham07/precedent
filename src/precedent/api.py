@@ -21,7 +21,7 @@ from pydantic import BaseModel, Field
 
 from precedent import __version__, auth, service
 from precedent.answer import Answer, ask, compose
-from precedent.corpus import Corpus, UnknownRoleError
+from precedent.corpus import Corpus, Kind, Record, UnknownRoleError
 from precedent.data import DatasetError
 from precedent.handover import UnknownPersonError, build_handover
 from precedent.insights import catch_up, drift, evidence_profile
@@ -336,6 +336,140 @@ def span(role: Viewer) -> dict[str, str | None]:
     return {
         "first": min(times).isoformat(timespec="minutes"),
         "last": max(times).isoformat(timespec="minutes"),
+    }
+
+
+@v1.get("/workbook", tags=["knowledge"])
+def workbook(role: Viewer) -> dict[str, Any]:
+    """The source workbook, sheet by sheet, with the columns of the original Excel file, as
+    `role` may read it. Rows come from the role's view, so restricted rows are absent for
+    roles that may not read them (they are not redacted in place: their IDs would leak)."""
+    corpus, _ = _view(role)
+    visible = corpus.visible(role, list(corpus.records.values()))
+    by_kind: dict[Kind, list[Record]] = {k: [] for k in Kind}
+    for r in sorted(visible, key=lambda r: (r.timestamp or datetime.max, r.record_id)):
+        by_kind[r.kind].append(r)
+
+    def day(d: datetime | None) -> str:
+        return d.date().isoformat() if d else ""
+
+    def stamp(d: datetime | None) -> str:
+        return d.isoformat(sep=" ", timespec="minutes") if d else ""
+
+    sheets = [
+        (
+            "Projects",
+            ["project_id", "project", "can_open"],
+            [
+                [pid, name, "yes" if corpus.can_open_project(role, pid) else "no"]
+                for pid, name in sorted(corpus.projects.items())
+            ],
+        ),
+        (
+            "People",
+            ["person_id", "name", "team", "role"],
+            [
+                [pid, p.get("name"), p.get("team"), p.get("role")]
+                for pid, p in sorted(corpus.people.items())
+            ],
+        ),
+        (
+            "Documents",
+            [
+                "doc_id",
+                "project_id",
+                "title",
+                "status",
+                "timestamp",
+                "author_id",
+                "visibility",
+                "supersedes_doc",
+                "body",
+            ],
+            [
+                [
+                    r.record_id,
+                    r.project_id,
+                    r.title,
+                    r.status,
+                    stamp(r.timestamp),
+                    r.author_id,
+                    r.visibility,
+                    r.supersedes,
+                    r.text,
+                ]
+                for r in by_kind[Kind.DOCUMENT]
+            ],
+        ),
+        (
+            "Messages",
+            ["message_id", "project_id", "timestamp", "author_id", "channel", "visibility", "body"],
+            [
+                [
+                    r.record_id,
+                    r.project_id,
+                    stamp(r.timestamp),
+                    r.author_id,
+                    r.channel,
+                    r.visibility,
+                    r.text,
+                ]
+                for r in by_kind[Kind.MESSAGE]
+            ],
+        ),
+        (
+            "Meetings",
+            [
+                "meeting_id",
+                "project_id",
+                "timestamp",
+                "chair_id",
+                "visibility",
+                "transcript_excerpt",
+            ],
+            [
+                [r.record_id, r.project_id, stamp(r.timestamp), r.author_id, r.visibility, r.text]
+                for r in by_kind[Kind.MEETING]
+            ],
+        ),
+        (
+            "Tasks",
+            [
+                "task_id",
+                "project_id",
+                "owner_id",
+                "title",
+                "status",
+                "due_date",
+                "source_doc",
+                "visibility",
+            ],
+            [
+                [
+                    r.record_id,
+                    r.project_id,
+                    r.author_id,
+                    r.title,
+                    r.status,
+                    day(r.due_date),
+                    r.refs[0] if r.refs else "",
+                    r.visibility,
+                ]
+                for r in by_kind[Kind.TASK]
+            ],
+        ),
+        (
+            "Access_Rules",
+            ["viewer_role", "allowed_visibility"],
+            [
+                [name, "; ".join(sorted(levels)) or "None"]
+                for name, levels in sorted(corpus.policy.allowed.items())
+            ],
+        ),
+    ]
+    return {
+        "role": corpus.policy.role(role),
+        "sheets": [{"name": n, "columns": c, "rows": rows} for n, c, rows in sheets],
     }
 
 

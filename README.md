@@ -341,7 +341,8 @@ docs/            architecture, rules, data notes, evaluation, roadmap, dev log, 
 | [Contributions](docs/contributions.md) | Roles; third-party libraries, models, tools and AI assistance |
 | [Demo playbook](docs/demo.md) | Pre-demo checklist, 8-minute script, expected questions with answers |
 | [Presenter's guide](docs/presenter-guide.md) | How Precedent works, in plain language; what to say on each slide; likely questions with answers |
-| [Slides (PDF)](docs/Precedent-slides.pdf) | 14-slide deck for the presentation (source: `docs/slides/build.py`) |
+| [Slides (PDF)](docs/Precedent-slides.pdf) | 16-slide deck for the presentation (source: `docs/slides/build.py`) |
+| [Go-to-market](docs/gtm.md) | Market size (TAM, SAM, SOM), first customers, pricing, competition |
 | [Recording and submission](docs/recording.md) | Video script scene by scene, recorder setup, submission checklist |
 | [CI/CD](docs/ci-cd.md) | Pipelines, image tags, releases |
 | [Changelog](CHANGELOG.md) | What each version added |

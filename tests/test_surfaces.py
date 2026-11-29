@@ -60,6 +60,38 @@ def test_projects_and_state():
     assert s["value"] == "Friday 18:00"
 
 
+def test_workbook_endpoint_follows_the_access_view():
+    def counts(role):
+        body = client.get("/api/v1/workbook", params={"role": role}).json()
+        assert body["role"] == role
+        return {s["name"]: len(s["rows"]) for s in body["sheets"]}
+
+    manager, staff, external = counts("Manager"), counts("Staff"), counts("External")
+    assert manager == {
+        "Projects": 20,
+        "People": 30,
+        "Documents": 100,
+        "Messages": 500,
+        "Meetings": 20,
+        "Tasks": 50,
+        "Access_Rules": 3,
+    }
+    assert (staff["Documents"], staff["Messages"], staff["Meetings"], staff["Tasks"]) == (
+        80,
+        400,
+        16,
+        40,
+    )
+    assert external["Documents"] == external["Messages"] == external["Tasks"] == 0
+    docs = next(
+        s
+        for s in client.get("/api/v1/workbook", params={"role": "Staff"}).json()["sheets"]
+        if s["name"] == "Documents"
+    )
+    assert docs["columns"][0] == "doc_id" and docs["columns"][-1] == "body"
+    assert all(row[docs["columns"].index("visibility")] == "Internal" for row in docs["rows"])
+
+
 def test_record_endpoint_hides_existence_of_restricted_records():
     assert client.get("/api/v1/records/D003", params={"role": "Staff"}).status_code == 200
     hidden = client.get("/api/v1/records/D023", params={"role": "Staff"})

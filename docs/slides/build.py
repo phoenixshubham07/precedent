@@ -129,12 +129,23 @@ s {{ color: #f87171; }}
 .ev.bad .dot {{ background: #ef4444; border-color: #ef4444; }}
 .ev.bad .val {{ color: #f87171; }}
 .ev.old .val {{ color: #7d8aa1; text-decoration: line-through; }}
+.mkt {{ position: relative; width: 620px; height: 620px; }}
+.mkt div {{ position: absolute; left: 0; bottom: 0; border: 1px solid #334155; padding: 22px 24px; }}
+.mkt .tam {{ width: 620px; height: 620px; background: #05070c; }}
+.mkt .sam {{ width: 400px; height: 400px; background: #0b1424; border-color: #1d4ed8; }}
+.mkt .som {{ width: 200px; height: 200px; background: #3b82f6; border-color: #3b82f6; box-shadow: 0 0 40px rgba(59,130,246,.45); }}
+.mkt b {{ display: block; font-family: SG; font-size: 40px; letter-spacing: -.02em; }}
+.mkt span {{ font-family: JB; font-size: 18px; letter-spacing: .14em; color: #94a3b8; }}
+.mkt .som span, .mkt .som b {{ color: #fff; }}
 .answer {{ border: 1px solid #1e293b; background: #05070c; padding: 34px 40px; border-top: 3px solid #3b82f6; }}
 """
 
 
+TOTAL = 16
+
+
 def foot(n: int, label: str) -> str:
-    return f"<div class='foot'><span class='wm' style='font-size:18px'><span class='mk'></span>PRECEDENT</span><span>{label}</span><span>{n:02d} / 14</span></div>"
+    return f"<div class='foot'><span class='wm' style='font-size:18px'><span class='mk'></span>PRECEDENT</span><span>{label}</span><span>{n:02d} / {TOTAL}</span></div>"
 
 
 SLIDES = [
@@ -146,7 +157,7 @@ SLIDES = [
   <h1 style="margin-top:70px"><span class="dim">Search finds what was said.</span><br>Precedent knows what was decided.</h1>
   <p class="lead">Organizational memory that answers with the decision in force, at any moment in time, with the
     records that prove it, and only what the reader is allowed to know.</p>
-  <div class="foot"><span>INNOVEDAM 2026 · Track PS-01 "The Missing Context"</span><span>Team Netrunners</span><span>01 / 14</span></div>
+  <div class="foot"><span>INNOVEDAM 2026 · Track PS-01 "The Missing Context"</span><span>Team Netrunners</span><span>01 / 16</span></div>
 </section>""",
     # 2 One question
     f"""
@@ -339,7 +350,7 @@ SLIDES = [
     <tr><td>Restricted leaks, chatbot vs Precedent, and in the red-team suite</td><td class="v good">8 vs 0 · 0</td></tr>
     <tr><td>Reading unseen question styles (fine-tuned FLAN-T5)</td><td class="v good">99.1%</td></tr>
     <tr><td>Verified plain-English rewrite: shown, and time per answer</td><td class="v good">36 / 40 · 1.3 s</td></tr>
-    <tr><td>Automated tests on every code change</td><td class="v good">264</td></tr>
+    <tr><td>Automated tests on every code change</td><td class="v good">266</td></tr>
   </table>
   {foot(12, "Every number is reproducible from the repository")}
 </section>""",
@@ -361,18 +372,57 @@ SLIDES = [
     <b>GPU</b>, Qwen3 through <b>Ollama</b>. The same code is live on <b>Vercel</b> (rules only, no models) and ships as a container image.</p>
   {foot(13, "Open source tools, run locally")}
 </section>""",
-    # 14 Engineering + close
+    # 14 Market
+    f"""
+<section class="slide">
+  <div class="k">The market</div>
+  <div style="display:grid;grid-template-columns:620px 1fr;gap:100px;align-items:end;margin-top:40px">
+    <div class="mkt">
+      <div class="tam"><span>TAM</span><b>$6.7B</b></div>
+      <div class="sam"><span>SAM</span><b>$700M</b></div>
+      <div class="som"><span>SOM</span><b>$3.5M</b></div>
+    </div>
+    <div>
+    <h2 style="margin:0 0 50px">A big market. <span class="dim">We start with one slice.</span></h2>
+    <table style="margin-top:0">
+      <tr><th>Market</th><th>What it counts</th></tr>
+      <tr><td class="v">$6.7B</td><td><b>TAM:</b> global enterprise search software, 2025, growing about 9% a year (IMARC)</td></tr>
+      <tr><td class="v">$700M</td><td><b>SAM:</b> India's tech industry, 5.8 million people (NASSCOM FY25) &times; $120 per seat per year</td></tr>
+      <tr><td class="v good">$3.5M</td><td><b>SOM, year 3:</b> 0.5% of SAM, about 29,000 seats, e.g. 100 companies &times; 300 seats</td></tr>
+    </table>
+    </div>
+  </div>
+  <p class="lead" style="font-size:29px;margin-top:44px">Why they pay: knowledge workers spend about <b>30% of the day</b> looking for information (IDC),
+    and on our data the newest record was <b class="bad">wrong on 20 of 20 projects</b>.</p>
+  {foot(14, "Sources and assumptions: docs/gtm.md")}
+</section>""",
+    # 15 Go-to-market
+    f"""
+<section class="slide">
+  <div class="k">Go-to-market</div>
+  <h2>Start with one team&rsquo;s drift report. <span class="dim">Grow with every handover.</span></h2>
+  <div class="grid" style="grid-template-columns:repeat(4,1fr)">
+    <div><div class="num">WHO</div><div class="cell-t">Indian tech firms, 200&ndash;2,000 staff</div><div class="cell-d">Including GCCs. Users: engineering and product teams. Buyer: VP Engineering or CTO.</div></div>
+    <div><div class="num">HOW WE GET IN</div><div class="cell-t">Free drift audit</div><div class="cell-d">Connect Slack and docs; get a report of decisions people still get wrong.</div></div>
+    <div><div class="num">PRICE</div><div class="cell-t">Free → $10 / user / month</div><div class="cell-d">Free up to 25 users. Enterprise: self-hosted, models on their own hardware.</div></div>
+    <div><div class="num">HOW WE GROW</div><div class="cell-t">Slack, Teams, Atlassian</div><div class="cell-d">Ask where people work. Then fintech, healthtech and compliance teams.</div></div>
+  </div>
+  <p class="lead" style="font-size:29px;margin-top:48px">Search tools show what was said; Precedent shows <b>what is in force, and who may know it</b>.
+    <span class="dim">Next: connectors for Slack, Confluence, Jira and Drive, and accuracy measured on real customer data.</span></p>
+  {foot(15, "Pricing is an assumption to test with the first customers")}
+</section>""",
+    # 16 Engineering + close
     f"""
 <section class="slide">
   <div class="k">Built like a product</div>
   <h2>Tested on every change. <span class="dim">Shipped and live.</span></h2>
   <div class="grid" style="grid-template-columns:repeat(3,1fr)">
-    <div><div style="display:flex;gap:12px">{logo("pytest")}{logo("playwright")}</div><div class="cell-t">264 tests</div><div class="cell-d">Unit, database, red-team, and a real browser clicking through the demo.</div></div>
+    <div><div style="display:flex;gap:12px">{logo("pytest")}{logo("playwright")}</div><div class="cell-t">266 tests</div><div class="cell-d">Unit, database, red-team, and a real browser clicking through the demo.</div></div>
     <div><div style="display:flex;gap:12px">{logo("githubactions")}{logo("docker")}</div><div class="cell-t">CI/CD</div><div class="cell-d">Every push: lint, tests, container build, smoke test, preflight of every demo step.</div></div>
     <div><div style="display:flex;gap:12px">{logo("vercel")}{logo("github")}</div><div class="cell-t">Live and open</div><div class="cell-d">precedent-black-omega.vercel.app<br>github.com/phoenixshubham07/precedent</div></div>
   </div>
   <p class="lead" style="font-size:40px;margin-top:70px"><span class="dim">Search finds what was said.</span> <b>Precedent knows what was decided.</b></p>
-  {foot(14, "Thank you")}
+  {foot(16, "Thank you")}
 </section>""",
 ]
 
