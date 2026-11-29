@@ -18,10 +18,26 @@ LOGOS = HERE / "logos"
 # The 240 value-stating records, one column per project, oldest first (same data as the app's
 # entry screen). F = in force, a = agrees, r = contradicted it after it changed.
 MATRIX = [
-    "oxouFarrrrrr", "oxuuoooFarrr", "ooxouoFarrrr", "oxuooFarrrrr", "ouxoooFarrrr",
-    "ouxuoouFarrr", "ooxoouuFrarr", "oxouuuFarrrr", "ouxouoFarrrr", "ouxoFarrrrrr",
-    "oouxooouFarr", "oouxooFarrrr", "oooxouuFarrr", "ouoxoFarrrrr", "ouxouoFarrrr",
-    "oxoouFarrrrr", "oxouuFarrrrr", "ooxoouFarrrr", "ouxouoFarrrr", "ouxuooouFarr",
+    "oxouFarrrrrr",
+    "oxuuoooFarrr",
+    "ooxouoFarrrr",
+    "oxuooFarrrrr",
+    "ouxoooFarrrr",
+    "ouxuoouFarrr",
+    "ooxoouuFrarr",
+    "oxouuuFarrrr",
+    "ouxouoFarrrr",
+    "ouxoFarrrrrr",
+    "oouxooouFarr",
+    "oouxooFarrrr",
+    "oooxouuFarrr",
+    "ouoxoFarrrrr",
+    "ouxouoFarrrr",
+    "oxoouFarrrrr",
+    "oxouuFarrrrr",
+    "ooxoouFarrrr",
+    "ouxouoFarrrr",
+    "ouxuooouFarr",
 ]
 
 
@@ -32,7 +48,9 @@ def logo(name: str) -> str:
 def matrix() -> str:
     cls = {"F": "now", "a": "right", "r": "drift"}
     cols = "".join(
-        "<div class='mcol'>" + "".join(f"<i class='{cls.get(k, 'noise')}'></i>" for k in col) + "</div>"
+        "<div class='mcol'>"
+        + "".join(f"<i class='{cls.get(k, 'noise')}'></i>" for k in col)
+        + "</div>"
         for col in MATRIX
     )
     return f"<div class='matrix'>{cols}</div>"
@@ -121,7 +139,7 @@ def foot(n: int, label: str) -> str:
 
 SLIDES = [
     # 1 Title
-    f"""
+    """
 <section class="slide" style="padding-top:200px">
   <div class="wm" style="font-size:34px"><span class="mk" style="width:30px;height:30px;background-size:13px 13px"></span>PRECEDENT
     <span class="mono" style="font-size:22px;color:#3b82f6;font-weight:400">.ledger</span></div>
@@ -337,7 +355,7 @@ SLIDES = [
     <div class="st"><div class="num">SURFACES</div><div class="t">Web · CLI · API · MCP</div><div class="d">Same answers everywhere</div></div>
   </div>
   <div style="display:flex;gap:18px;flex-wrap:wrap;margin-top:70px">
-    {"".join(f"<div style='display:flex;flex-direction:column;align-items:center;gap:12px;width:112px'>{logo(k)}<span style='font-size:19px;color:#94a3b8;white-space:nowrap'>{n}</span></div>" for k, n in [("python","Python"),("fastapi","FastAPI"),("postgresql","PostgreSQL"),("pytorch","PyTorch"),("huggingface-color","Hugging Face"),("qwen","Qwen3"),("ollama","Ollama"),("docker","Docker"),("githubactions","Actions"),("vercel","Vercel"),("pytest","pytest"),("playwright","Playwright")])}
+    {"".join(f"<div style='display:flex;flex-direction:column;align-items:center;gap:12px;width:112px'>{logo(k)}<span style='font-size:19px;color:#94a3b8;white-space:nowrap'>{n}</span></div>" for k, n in [("python", "Python"), ("fastapi", "FastAPI"), ("postgresql", "PostgreSQL"), ("pytorch", "PyTorch"), ("huggingface-color", "Hugging Face"), ("qwen", "Qwen3"), ("ollama", "Ollama"), ("docker", "Docker"), ("githubactions", "Actions"), ("vercel", "Vercel"), ("pytest", "pytest"), ("playwright", "Playwright")])}
   </div>
   <p class="lead" style="font-size:31px;margin-top:64px">Everything runs on one laptop: <b>Docker</b> for the database, the models on the
     <b>GPU</b>, Qwen3 through <b>Ollama</b>. The same code is live on <b>Vercel</b> (rules only, no models) and ships as a container image.</p>
@@ -370,8 +388,13 @@ def main() -> None:
         pg = b.new_page(viewport={"width": 1920, "height": 1080})
         pg.goto(out_html.as_uri())
         pg.wait_for_timeout(800)
-        pg.pdf(path=str(ROOT / "docs" / "Precedent-slides.pdf"), width="1920px", height="1080px",
-               print_background=True, margin={"top": "0", "right": "0", "bottom": "0", "left": "0"})
+        pg.pdf(
+            path=str(ROOT / "docs" / "Precedent-slides.pdf"),
+            width="1920px",
+            height="1080px",
+            print_background=True,
+            margin={"top": "0", "right": "0", "bottom": "0", "left": "0"},
+        )
         # PNG previews for checking the layout
         prev = HERE / "preview"
         prev.mkdir(exist_ok=True)
