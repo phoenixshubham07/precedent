@@ -3,6 +3,26 @@
 All notable changes. Versions follow [Semantic Versioning](https://semver.org/); the HTTP API is
 versioned separately under `/api/v1`.
 
+## 1.2.0 (2026-11-29)
+
+### Changed
+
+- Verified rewrite is 1.3 s instead of 17-37 s: Qwen3's reply is constrained to a JSON schema,
+  so it no longer reasons out loud first. Only the core answer is rephrased; the unapproved and
+  outdated lists stay structured. Measured on all 40 answered cases: 36 shown, 0 verbatim
+  copies, and every withheld rewrite was genuinely wrong.
+- The fact lock accepts "replace"/"replaces" as marking a value not current.
+
+### Added
+
+- `precedent preflight`: walks every step of the demo script against a running server.
+  It also runs in CI, inside the container, on PostgreSQL.
+- `scripts/demo.ps1`: the full demo setup (PostgreSQL in Docker, models on the GPU, Qwen3 via
+  Ollama) in one command, finishing with the preflight.
+- `precedent ml eval-rewrite`: rephrase and verify every answered case; reports how many are
+  shown, how many are verbatim copies, and latency.
+- `docs/recording.md`: how to record the demo video and what to submit.
+
 ## 1.1.0 (2026-11-28)
 
 ### Added

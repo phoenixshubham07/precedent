@@ -176,6 +176,34 @@ leaked its reasoning trace without an opening `<think>` tag (every such rewrite 
 it should be), and it paraphrased values ("Tuesday at 10:00") until the prompt quoted the exact
 value and the fact lock ignored filler words.
 
+## Rewrite, end to end (`precedent ml eval-rewrite`)
+
+Every answered comparison case (20 current, 20 historical) is rephrased by Qwen3-4B and verified
+exactly as the API does it. The model sees only the core answer: the decision, what it replaced,
+why, and the sources. The lists of unapproved and outdated values stay structured on screen and
+are never rephrased.
+
+| Rewriter setup | Shown (verified) | Verbatim copies | Seconds per rewrite |
+|---|---|---|---|
+| Free-text reply (v1.1) | not run on all 40 | | 17 to 37 |
+| JSON-schema reply, prompt with one worked example | 6/20 (current only) | 0 | 1.4 median |
+| **JSON-schema reply, plain instruction (v1.2)** | **36/40** | **0/40** | **1.3 median, 1.7 max** |
+
+- **Speed.** Qwen3 reasons before a free-text reply even with `think: false`. Constraining the
+  reply to a JSON schema (`{"rewrite": string}`) removes the reasoning preamble. With a bounded
+  token budget that cuts the time to about 1.3 s once the model is loaded; loading itself takes
+  about 12 s, so the API asks Ollama to keep the model for 30 minutes.
+- **The worked example failed.** On 12 of 20 projects the model copied the example's facts
+  ("Zephyr app launches in Lisbon") instead of rewriting the real answer. Verification rejected
+  all 12, so no user would have seen them, but the prompt was dropped.
+- **All 4 withheld rewrites were wrong.** Three restated the "as of" time as the time of
+  approval ("this approval was recorded on 2026-08-08 at 10:00"), though the decision was made
+  earlier. The fourth invented a time ("2:00 AM August 20"). In each case the user sees the
+  cited answer instead.
+
+Rows are in `runs/rewrite/eval.json` after a run; it needs Ollama with `qwen3:4b` and the HHEM
+weights.
+
 ## Red-team leak suite (`tests/test_redteam.py`)
 
 Secrets are derived from the data rather than hand-listed: all 134 restricted record IDs and the

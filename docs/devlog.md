@@ -4,6 +4,29 @@ A dated record of what was done and why. Newest entries first.
 
 ---
 
+## 2026-11-29: Demo-ready: a fast verified rewrite and a preflight
+
+**Found.** The Docker `api` container serves the UI without models. On it, demo step 7 (the
+typo question with a plain-English rewrite) quietly fell back to the rules and withheld the
+rewrite. The venv server had the models, but its rewrite took 17–37 s, because Qwen3 reasons
+before a free-text reply even with `think: false`.
+
+**Rewrite.** Constraining the reply to a JSON schema removes the reasoning: about 2 s instead
+of 17–37. The first prompt then copied the answer word for word. A worked example made it copy
+the *example's* facts onto 12 of 20 projects; verification caught all 12, but that prompt was
+dropped. A plain instruction ("start with the project name, not 'As of'") over only the core
+answer gives 36/40 shown, 0 verbatim, median 1.3 s (`precedent ml eval-rewrite`). All 4 withheld
+rewrites were wrong: three restated the "as of" time as the approval time, one invented a time.
+The run also exposed a fact-lock false rejection ("approved to replace 30 days"): "replace" now
+counts as marking a value not current.
+
+**Preflight.** `precedent preflight` walks the demo script against a running server, 18 checks;
+CI runs it inside the container on PostgreSQL. `scripts/demo.ps1` starts the setup as presented
+(PostgreSQL in Docker, models on the GPU, Qwen3 via Ollama) and finishes with the preflight:
+18/18. `docs/recording.md` has the video script and the submission checklist.
+
+---
+
 ## 2026-11-28: A learned act classifier, measured on rewritten records
 
 **Question.** The rules classify every record correctly, but only because the dataset is
