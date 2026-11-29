@@ -342,6 +342,7 @@ docs/            architecture, rules, data notes, evaluation, roadmap, dev log, 
 | [Demo playbook](docs/demo.md) | Pre-demo checklist, 8-minute script, expected questions with answers |
 | [Presenter's guide](docs/presenter-guide.md) | How Precedent works, in plain language; what to say on each slide; likely questions with answers |
 | [Slides (PDF)](docs/Precedent-slides.pdf) | 17-slide deck for the presentation (source: `docs/slides/build.py`) |
+| [Technical walkthrough](docs/technical-walkthrough.md) | Every part end to end: data, access, ledger, search, AI checks, API, tests, deployment, hard questions |
 | [Go-to-market](docs/gtm.md) | Market size (TAM, SAM, SOM), first customers, pricing, competition |
 | [Recording and submission](docs/recording.md) | Video script scene by scene, recorder setup, submission checklist |
 | [CI/CD](docs/ci-cd.md) | Pipelines, image tags, releases |
