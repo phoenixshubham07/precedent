@@ -180,6 +180,9 @@ When a question comes, find it in this table. **Show** the thing in the middle c
 
 | If they ask… | Show this | Say this |
 |---|---|---|
+| "Walk us through your architecture" | Slide 13, then point at each box | Use the 30-second version in [section 4b of the guide](presenter-guide.md#4b-the-architecture-how-data-flows-through-precedent): load once → database filters by role → ledger decides → models only read and rephrase, and are checked |
+| "Where is access enforced?" | Slide 11, or switch **Reading as** on Ember mobile | "In the database, before anything else runs. No role means zero rows." |
+| "What is different on the live site?" | The note under the project list ("Workbook backend…") | "The live site has no database or GPU, so access is checked in the app and the models are off. The full version runs here." |
 | "How do you know it works?" | Slide 12, Results | "Everything is measured: 900/900, 20/20 versus 10/20, 0 leaks, 266 tests on every change." |
 | "Is it deployed?" | The live-site tab | "It's live on Vercel and the code is public on GitHub." |
 | "What did you build versus reuse?" | (talk) | "We built the ledger, access model, training data and checks. We used open tools and models; the full list is in docs/contributions.md." |

@@ -1,7 +1,8 @@
 # Precedent: the presenter's guide
 
 Everything you need to understand Precedent and present it: what problem it solves, how it works
-inside (step by step, with a real example), how it was built, who would buy it, what to say on each
+inside (step by step, with a real example), how data flows through the architecture, how it was
+built, who would buy it, what to say on each
 slide, and how to answer the questions teachers are likely to ask. No prior knowledge assumed.
 
 The slides that go with this guide are in [Precedent-slides.pdf](Precedent-slides.pdf).
@@ -276,6 +277,147 @@ withheld were all genuinely wrong (for example, one invented a time).
 
 ---
 
+## 4b. The architecture: how data flows through Precedent
+
+Section 4 explained the ideas. This section follows the data through the actual parts of the
+system, so you can answer "walk us through your architecture".
+
+There are **two journeys**:
+
+- **Loading:** happens once, when the data arrives.
+- **Asking:** happens every time someone asks a question.
+
+### The parts, in one table
+
+| Part | What it is | Its one job |
+|---|---|---|
+| **Excel workbook** | The organizers' dataset | Where the records come from |
+| **Loader** (`data.py`) | Python code | Read the file and refuse it if columns or links are wrong |
+| **Records** (`corpus.py`) | Python code | Turn documents, messages, meetings and tasks into one shape |
+| **Labeller** (`acts.py`, optional FLAN-T5) | Rules plus an optional trained model | Decide what each record *does*: decision, proposal, rumour… |
+| **PostgreSQL** | Database, running in Docker | Store records and labels; **row-level security** filters rows by role |
+| **Ledger** (`ledger.py`) | Python code | Replay the decisions as of a moment: access → time → authority → replacement |
+| **Question reader** (`answer.py`, FLAN-T5) | Rules plus a fine-tuned model | Turn a sentence into project, decision and date |
+| **Answer writer** (`answer.py`) | Python code, no AI | Write the cited answer from the ledger |
+| **Extras** (`insights.py`, `search.py`, `handover.py`) | Python code | Evidence, drift, catch-up, search, handover |
+| **Verified rewrite** (`ml/verify.py`) | Qwen3-4B via Ollama, HHEM-2.1, fact lock | Optional plain-English version, kept only if every check passes |
+| **API** (`api.py`, FastAPI) | Web server | Receives requests, works out the role, returns JSON |
+| **Surfaces** | Web page, command line, MCP server | How people and AI agents use it |
+
+### Journey 1: loading the data (once)
+
+```text
+  PS01_Missing_Context.xlsx
+        │
+        ▼
+  ① Loader (data.py)
+     checks every sheet has its columns, IDs are unique, links point to real records
+     ✗ anything wrong → stop with an error (bad data never gets in)
+        │
+        ▼
+  ② Records (corpus.py)
+     document / message / meeting / task  →  one shape: ID, project, time, author,
+     visibility (Internal / Restricted), text, status, "supersedes"
+        │
+        ▼
+  ③ Labeller (acts.py)
+     each record gets a label (decision, revision, proposal, unapproved, outdated, question…)
+     and the value it states ("Tuesday 10:00"). Rules first; a fine-tuned FLAN-T5 can be
+     switched on for free text the rules can't read.
+        │
+        ▼
+  ④ PostgreSQL (in Docker), written in one transaction
+     tables: records · claims (the labels) · projects · people · access_rules
+     + a new "data version" number, so the app knows the data changed
+```
+
+After this, the database holds everything, including the restricted records. But nobody reads
+the tables directly. Every read goes through row-level security.
+
+### Journey 2: asking a question (every time)
+
+Follow one real question: Staff types *"why did the launch window for atlas chekout change?"*
+
+```text
+  Browser (the web page, app.js)
+        │  sends: question, role = Staff, "plain English" ticked
+        ▼
+  ① API (api.py, FastAPI)
+     works out the role: in the demo, the role you picked;
+     in production, from a signed login token (JWT), never from the question
+        │
+        ▼
+  ② PostgreSQL with row-level security
+     the app says "this transaction is for Staff";
+     the database itself returns only Internal rows (no role at all → zero rows)
+        │  only Staff's records and labels come out
+        ▼
+  ③ Ledger built from those rows
+     (kept in memory per role until the data version changes, so it is fast)
+        │
+        ▼
+  ④ Question reader
+     rules: project? decision? date?  → unsure ("launch", typo "chekout")
+     → fine-tuned FLAN-T5 reads it → P001 · release window · now
+     (its answer is checked: the project it names must appear in the question)
+        │
+        ▼
+  ⑤ Ledger resolves  (access → time → authority → replacement)
+     → Tuesday 10:00, set by D003, confirmed by N001, replaced Friday 18:00, reason recorded
+        │
+        ▼
+  ⑥ Answer writer (no AI): the cited answer, with record IDs
+     + extras: evidence (2 of 12 right), drift (6 people), etc.
+        │
+        ├── "plain English" not ticked ───────────────────────────────┐
+        ▼                                                             │
+  ⑦ Verified rewrite (optional)                                       │
+     Qwen3-4B (local, via Ollama) rephrases the core answer            │
+     → HHEM-2.1 checks every sentence against the cited records        │
+     → fact lock checks the approved value is there and wrong values   │
+       are only mentioned as "not approved" or "replaced"              │
+     any check fails → the rewrite is dropped ────────────────────────┤
+        │ all pass                                                    │
+        ▼                                                             ▼
+  ⑧ JSON back to the browser → app.js shows it
+     (record text is shown as plain text, never run as HTML, so a record can't inject code)
+```
+
+Notice where each kind of safety sits:
+
+- **Access** is enforced in step ②, in the database, before anything else runs.
+- **Correctness** comes from step ⑤, plain rules that give the same answer every time.
+- **AI** appears only in steps ④ and ⑦, and its output is checked each time.
+
+### The same engine, four doors
+
+```text
+   Web page ──┐
+   Command line (precedent ask / benchmark) ──┤
+   API for other programs ──┤──►  the same steps ② to ⑦  ──►  the same answer
+   MCP server for AI agents ──┘   (an agent's role is fixed when it starts)
+```
+
+### The two ways it runs
+
+| | On our laptop (full) | Live website (Vercel) |
+|---|---|---|
+| Where records live | PostgreSQL in Docker | The workbook, loaded into memory |
+| Who enforces access | The database (row-level security) | The app's own access check (the same code the red-team tests attack) |
+| AI models | FLAN-T5, HHEM-2.1, Qwen3 on the GPU | None: the question reader uses rules, and the rewrite is switched off |
+| Started by | `.\scripts\demo.ps1` | Every push to GitHub redeploys it |
+
+### How to say it in 30 seconds
+
+> "The data is loaded once: we check it, turn everything into records, label what each record
+> does, and store it in PostgreSQL. When someone asks, the API works out their role, and the
+> database only returns the rows that role may read. From those rows the ledger replays the
+> decisions to the moment asked. A fine-tuned model helps read messy questions, the program writes
+> the cited answer, and if you want plain English, a local AI rephrases it and two checks verify
+> every sentence. The same engine serves the web page, the command line, the API and AI agents."
+
+---
+
 ## 5. Where the AI is, and where it is not
 
 | Part | AI? | Why |
@@ -450,7 +592,10 @@ The final assessment gives **8 minutes**: 1 problem, 1 architecture, 3 live demo
 10. **Where the AI is.** "The ledger decides. AI reads and rephrases, and is checked."
 11. **Security.** "No role, zero rows. Red-team: zero leaks."
 12. **Results.** Read three numbers: 900/900, 20/20 vs 10/20, 0 leaks.
-13. **How it's built.** The architecture and the tools.
+13. **How it's built.** Walk the boxes left to right: "data from the workbook, stored in
+    PostgreSQL with row-level security, the Python ledger decides, the models only read and
+    rephrase, and the same engine serves the web, command line, API and AI agents." (Full flow:
+    section 4b.)
 14. **The market.** "Enterprise search is a $6.7 billion market. We start with India's tech
     industry: about $700 million a year at $10 per user. Our three-year goal is 0.5% of that, about
     $3.5 million a year."

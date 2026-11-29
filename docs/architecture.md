@@ -17,62 +17,61 @@
 
 ```mermaid
 flowchart LR
-  subgraph SRC["Organizational records"]
+  subgraph SRC["Workbook (PS-01 dataset)"]
     DOC["Documents<br/>status, supersedes"]
-    MSG["Messages<br/>chat, email, tickets"]
+    MSG["Messages"]
     MTG["Meetings"]
     TSK["Tasks"]
   end
 
-  subgraph INGEST["Ingestion (offline)"]
-    NORM["Normalise + validate"]
-    ACT["Act classifier<br/>rules + DeBERTa NLI"]
-    EMB["Embed<br/>Qwen3-Embedding"]
+  subgraph INGEST["Loading (once)"]
+    NORM["Validate + normalise<br/>data.py, corpus.py"]
+    ACT["Label acts<br/>rules; optional FLAN-T5"]
   end
 
   subgraph DB["PostgreSQL 17"]
     REC[("records")]
     CLM[("claims<br/>act, attribute, value,<br/>reason, time")]
-    VEC[("pgvector +<br/>full-text index")]
     RLS{{"Row-level security<br/>per viewer role"}}
   end
 
   subgraph QUERY["Question time"]
-    PARSE["Parse question<br/>project, attribute, as-of"]
+    PARSE["Parse question<br/>rules, then fine-tuned FLAN-T5"]
     LEDGER["Decision ledger<br/>replay as of T"]
-    HYB["Hybrid retrieval<br/>dense + keyword + rerank"]
+    SEARCH["Honest search<br/>BM25 per role"]
     COMP["Compose answer<br/>cited, deterministic"]
-    LLM["Rewrite<br/>Qwen3-8B"]
-    HHEM["Verify each sentence<br/>HHEM-2.1"]
+    LLM["Optional rewrite<br/>Qwen3-4B via Ollama"]
+    HHEM["Verify each sentence<br/>HHEM-2.1 + fact lock"]
   end
 
   subgraph SURF["Surfaces"]
-    UI["Web UI<br/>time-travel timeline"]
+    UI["Web UI"]
     CLI["CLI + benchmark"]
-    MCP["MCP server<br/>for AI agents"]
-    HAND["Handover pack<br/>departing employee"]
+    API["REST API"]
+    MCP["MCP server"]
   end
 
   DOC --> NORM
   MSG --> NORM
   MTG --> NORM
   TSK --> NORM
-  NORM --> ACT --> CLM
   NORM --> REC
-  NORM --> EMB --> VEC
+  NORM --> ACT --> CLM
   REC --- RLS
   CLM --- RLS
-  VEC --- RLS
   RLS --> LEDGER
-  RLS --> HYB
+  RLS --> SEARCH
   PARSE --> LEDGER
-  PARSE --> HYB
   LEDGER --> COMP
-  HYB --> COMP
+  SEARCH --> SURF
   COMP --> LLM --> HHEM
-  HHEM -- "all sentences supported" --> SURF
-  COMP -- "fallback" --> SURF
+  HHEM -- "every sentence passes" --> SURF
+  COMP -- "default, or any check fails" --> SURF
 ```
+
+The hosted demo on Vercel runs the same code without PostgreSQL or models: the workbook is read
+into memory, access is applied by `Corpus.visible` (attacked by the same red-team suite), questions
+are parsed by the rules, and the rewrite is withheld with a reason.
 
 ## Build status
 
@@ -318,15 +317,9 @@ The default is External, which can read nothing. Every result carries `viewed_as
 
 ### Planned components
 
-- **Hybrid retrieval:** for open-ended questions, Qwen3-Embedding vectors and full-text search,
-  fused with reciprocal rank fusion and reranked by bge-reranker-v2-m3, inside the viewer's
-  access boundary.
-- **Verified rewriting:** Qwen3-8B rewrites the composed answer; HHEM-2.1 scores each sentence
-  against the cited records, and any unsupported sentence returns the composed text instead.
-- **Handover pack:** for a departing employee, the decisions they authored, questions they asked
-  that remain open, tasks they own, and outdated values they repeated.
-- **MCP server:** the same `ask`, `timeline` and `handover` operations for AI agents, with the
-  caller's role enforced on every call.
+- **Dense retrieval:** meaning-based search (for example Qwen3-Embedding vectors in pgvector),
+  fused with the keyword search, inside the viewer's access boundary. Not built: keyword search
+  with labelled hits covers the demo questions.
 
 ## Technology
 
@@ -335,7 +328,7 @@ The default is External, which can read nothing. Every result carries `viewed_as
 | Language | Python 3.11+ | ML ecosystem; one language for API, pipeline and evaluation |
 | API | FastAPI | Typed, documented, fast |
 | Database | PostgreSQL 17 + pgvector | Relational ledger, vectors, full-text and row-level security in one store ([ADR 0007](decisions/0007-data-and-model-stack.md)) |
-| Models | Qwen3-8B, Qwen3-Embedding-0.6B, bge-reranker-v2-m3, DeBERTa-v3-large zero-shot, HHEM-2.1 | Best available open models that fit an 8 GB GPU ([ADR 0007](decisions/0007-data-and-model-stack.md)) |
+| Models | FLAN-T5-base (fine-tuned twice: question parser, act labeller), Qwen3-4B via Ollama, HHEM-2.1 | Open models that run on an 8 GB laptop GPU. The first plan ([ADR 0007](decisions/0007-data-and-model-stack.md)) named larger models; these were measured and chosen while building |
 | Model serving | Ollama or Docker Model Runner (OpenAI-compatible) | Local, GPU-accelerated, swappable |
 | Packaging | Docker, Compose v2, NVIDIA runtime | One-command local stack with GPU access |
 | CI/CD | GitHub Actions, GHCR | Tests, container smoke test, multi-arch images with SBOM and provenance |
