@@ -577,8 +577,8 @@ The final assessment gives **8 minutes**: 1 problem, 1 architecture, 3 live demo
 1. **Title.** "We built Precedent, organizational memory that knows what was decided."
 2. **One question, three answers.** Read the Atlas checkout story. "The newest records say Friday
    20:00. It was never approved."
-3. **It's every project.** "240 records state a decision. Only 40 are right today. On all 20
-   projects, the newest is wrong."
+3. **It's every project.** "240 documents and messages give an answer, like a time or a number.
+   Only 40 give today's official answer. On all 20 projects, the newest one is wrong."
 4. **Why search and chatbots fail.** "They trust what looks relevant and recent. We tested one: 10
    of 20 current answers, and it leaked all 8 restricted questions."
 5. **Our idea: a ledger.** "Like a court clerk: check who's asking, read every record, keep the
