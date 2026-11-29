@@ -139,6 +139,18 @@ precedent serve       # UI at http://127.0.0.1:8000, slides at /deck.html, API d
 The models are optional (`pip install -e ".[ml]"`, weights in `models/`, see
 [scripts/](scripts/)); without them the parser falls back to rules and the rewrite is withheld.
 
+**The full demo setup in one command** (Windows, PowerShell): PostgreSQL in Docker, the API with
+the models on the GPU, and Qwen3 through Ollama. The script waits for the models, checks every
+demo step and opens the UI and the slides:
+
+```powershell
+.\scripts\demo.ps1          # ends with "READY: every demo step checks out (18/18 pass)"
+.\scripts\demo.ps1 -Stop    # gives port 8000 back to the Docker API
+```
+
+On any running server, `precedent preflight --url http://127.0.0.1:8000` runs the same checks.
+CI runs them inside the container on every push.
+
 With Docker (PostgreSQL → one-shot setup and ingest → API):
 
 ```bash
@@ -220,7 +232,13 @@ deterministic **fact lock**. The fact lock exists because of this measurement:
 
 HHEM cannot tell a value *mentioned* in the evidence ("Friday 20:00 was not approved") from one
 *asserted*. The fact lock requires the approved value, and allows other values only where they
-are marked as not approved or replaced. Anything that fails, and the user sees the cited answer.
+are marked as not approved or replaced. If any check fails, the user sees the cited answer.
+
+End to end on all 40 answered cases (`precedent ml eval-rewrite`), 36 rewrites are shown, at a
+median of 1.3 s each. That is down from 17–37 s once the reply was constrained to a JSON schema,
+so Qwen3 stops reasoning out loud first. Each of the 4 withheld rewrites was genuinely wrong: it
+restated "as of" as the approval time, or invented a time
+([details](docs/evaluation.md#rewrite-end-to-end-precedent-ml-eval-rewrite)).
 
 ![A typo'd question parsed by FLAN-T5, answered from the ledger, and rewritten in plain English with every sentence verified](docs/img/ui-verified-rewrite.png)
 
@@ -311,6 +329,7 @@ docs/            architecture, rules, data notes, evaluation, roadmap, dev log, 
 | [Decisions](docs/decisions/) | Architecture decision records |
 | [Contributions](docs/contributions.md) | Roles; third-party libraries, models, tools and AI assistance |
 | [Demo playbook](docs/demo.md) | Pre-demo checklist, 8-minute script, expected questions with answers |
+| [Recording and submission](docs/recording.md) | Video script scene by scene, recorder setup, submission checklist |
 | [CI/CD](docs/ci-cd.md) | Pipelines, image tags, releases |
 | [Changelog](CHANGELOG.md) | What each version added |
 | Slides | Five slides at `/deck.html` on a running server, for the problem and architecture minutes |

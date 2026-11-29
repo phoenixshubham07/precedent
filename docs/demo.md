@@ -7,10 +7,9 @@ The final assessment gives 8 minutes: 1 problem, 1 architecture, 3 live demo, 1 
 
 | Step | Command or action | Check |
 |---|---|---|
-| Keep WSL running | Open a WSL terminal and leave it open (WSL stops Docker when idle) | `docker ps` works |
-| Database stack | `docker compose up -d --wait` | `docker compose exec api precedent db check --url postgresql://precedent_app:precedent-app-dev@postgres:5432/precedent` prints 0 / 0 / 670 / 536 |
-| Local LLM | Ollama running in WSL with `qwen3:4b` | `curl localhost:11434/api/version` |
-| App with models | `precedent serve --port 8000` (venv) | `curl localhost:8000/ready` shows `question_parser: ready`, `answer_verifier: ready` (about 1 minute after start) |
+| Everything at once | `.\scripts\demo.ps1` (PowerShell, repo root): keeps WSL awake, starts PostgreSQL in Docker, serves the API from the venv with the models on the GPU | Ends with `READY: every demo step checks out (18/18 pass)` |
+| Re-check any time | `precedent preflight` | Same 18 checks; a FAIL line names what to fix |
+| Rows per role | `precedent db check --url postgresql://precedent_app:precedent-app-dev@localhost:5433/precedent` | 0 / 0 / 670 / 536 (none set, External, Manager, Staff) |
 | Browser | Open `http://localhost:8000`, zoom 110% | Atlas checkout shows Tuesday 10:00 |
 | Terminal for the unseen test | Venv active, in the repo | `precedent benchmark --self-check` prints 900/900 |
 | Slides | `http://localhost:8000/deck.html` in a second tab | Arrow keys move; slide 2 is the problem, slide 3 the architecture |
@@ -57,7 +56,7 @@ Slide 3 of `/deck.html` (the README diagram is the backup). Four sentences:
 | 7 | Decisions, tick **Plain English (verified)**, ask *why did the launch window for atlas chekout change?* | "Typo and synonym: the fine-tuned FLAN-T5 read it. The rewrite is shown only because every sentence passed verification." |
 | 8 | If time: **Handover**, Manager, Staff 01 | "Someone leaves: four projects where only they made decisions, tasks to reassign." |
 
-If time remains: `docker compose exec api precedent db check …` to show 0 rows without a role.
+If time remains: the `precedent db check` command above, to show 0 rows without a role.
 
 ### 4. Unseen test (1 min)
 
