@@ -20,6 +20,8 @@ while you were away**. Every answer respects the asker's access rights, enforced
 Built by Team Netrunners for INNOVEDAM 2026, track **PS-01 "The Missing Context"**. All data is
 synthetic.
 
+![Entry screen: every one of the 240 value-stating records in the dataset, one column per project, oldest at the top. 40 match the decision in force (blue), 80 contradicted it after it changed (red)](docs/img/ui-entry.png)
+
 > **Status:** built and tested. Ledger, question answering (rules plus a fine-tuned FLAN-T5),
 > evidence profile, drift, catch-up, handover pack, verified plain-English rewriting, PostgreSQL
 > with row-level security, web UI, CLI, API and MCP server. 900/900 on an independent
@@ -336,9 +338,16 @@ docs/            architecture, rules, data notes, evaluation, roadmap, dev log, 
 
 ## History
 
-The team first built a solution for PS-04 (change-impact analysis), then switched to PS-01 once
-it became clear that most teams had chosen PS-04 ([ADR 0005](docs/decisions/0005-switch-to-ps01.md)).
-That work is preserved at git tag `ps04-final`.
+The first day went into PS-04 (change-impact analysis): a verified rule engine, a benchmark and
+mitigation analysis. Building it showed that PS-04's rules are deterministic, so every correct
+entry produces the same answers and the benchmark cannot tell good engineering from adequate
+engineering. PS-01 is the opposite. Its data is built so that the obvious approach (retrieve
+the most relevant record) is wrong on every project, and getting it right takes time, authority
+and access reasoning that can be measured against that obvious approach. Most teams had also
+picked PS-04. The switch is recorded in
+[ADR 0005](docs/decisions/0005-switch-to-ps01.md), and the repository, CI/CD, container
+hardening and test practice carried straight over. The PS-04 work is preserved at git tag
+`ps04-final`.
 
 ## Limitations
 

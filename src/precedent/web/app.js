@@ -193,6 +193,8 @@ async function loadProjects() {
     showError(list, err);
     return;
   }
+  const open = ui.projects.filter((p) => p.accessible).length;
+  $("#project-count").textContent = `${open}/${ui.projects.length} open`;
   list.replaceChildren(
     ...ui.projects.map((p) =>
       el("li", {},
@@ -830,8 +832,71 @@ function renderHandover(h) {
 
 // ---------------------------------------------------------------- start
 
+// The entry screen's matrix: every record in the released dataset that states a decision
+// value, one column per project, oldest first, as measured by the ledger (Manager view, now).
+// F = the decision in force, a = agrees, r = contradicted the decision after it was made,
+// x/o/u = replaced, outdated, never approved. Counts: 40 right, 80 drift, 240 in all.
+const MATRIX = [
+  "oxouFarrrrrr", "oxuuoooFarrr", "ooxouoFarrrr", "oxuooFarrrrr", "ouxoooFarrrr",
+  "ouxuoouFarrr", "ooxoouuFrarr", "oxouuuFarrrr", "ouxouoFarrrr", "ouxoFarrrrrr",
+  "oouxooouFarr", "oouxooFarrrr", "oooxouuFarrr", "ouoxoFarrrrr", "ouxouoFarrrr",
+  "oxoouFarrrrr", "oxouuFarrrrr", "ooxoouFarrrr", "ouxouoFarrrr", "ouxuooouFarr",
+];
+
+function renderMatrix() {
+  const kind = { F: "k-now", a: "k-right", r: "k-drift" };
+  $("#matrix").replaceChildren(...MATRIX.map((col, c) =>
+    el("div", { class: "mcol" }, ...[...col].map((k, r) =>
+      el("span", { class: `cell ${kind[k] || "k-noise"}`, style: `animation-delay:${(c * 45 + r * 30) / 1000}s` })))));
+}
+
+function storedRole() {
+  try {
+    const fromUrl = new URLSearchParams(location.search).get("role");
+    const r = fromUrl || sessionStorage.getItem("precedent.role");
+    return ROLES.find((x) => x.toLowerCase() === (r || "").toLowerCase()) || null;
+  } catch { return null; }
+}
+
+function showGate() {
+  $("#gate").hidden = false;
+  $("#app").setAttribute("aria-hidden", "true");
+  $("#gate .role-card")?.focus({ preventScroll: true });
+}
+
+async function enter(role) {
+  try { sessionStorage.setItem("precedent.role", role); } catch { /* private mode: fine */ }
+  $("#gate").hidden = true;
+  $("#app").removeAttribute("aria-hidden");
+  ui.project = null;
+  await setRole(role);
+  const first = ui.projects.find((p) => p.accessible) || ui.projects[0];
+  if (first) await selectProject(first.project_id);
+}
+
+// Hosted without the models (e.g. a serverless deployment): say so, and do not offer a rewrite
+// that would always be withheld.
+async function describeMode() {
+  try {
+    const r = await api("/ready");
+    const models = r.question_parser === "ready" && r.answer_verifier === "ready";
+    $("#mode-note").textContent =
+      `${r.backend === "postgres" ? "PostgreSQL · row-level security" : "Workbook backend · access enforced in the app"}` +
+      ` · ${models ? "models loaded" : "rules only (models run in the local build)"}`;
+    if (r.answer_verifier !== "ready" && r.answer_verifier !== "loading") {
+      // Still clickable: the answer then says exactly why the rewrite was withheld.
+      $("#rewrite-toggle").classList.add("off");
+      $("#rewrite-toggle").title = "The verified rewrite needs the local models (HHEM-2.1 and Qwen3); this deployment runs without them.";
+    }
+  } catch { /* informational only */ }
+}
+
 document.addEventListener("DOMContentLoaded", async () => {
+  renderMatrix();
   renderRoles();
+  for (const b of document.querySelectorAll("#gate .role-card")) b.addEventListener("click", () => enter(b.dataset.role));
+  $("#home").addEventListener("click", showGate);
+  describeMode();
   $("#asof").addEventListener("change", (e) => setAsOf(e.target.value));
   $("#asof-now").addEventListener("click", () => setAsOf(""));
   $("#ask-form").addEventListener("submit", onAsk);
@@ -842,7 +907,7 @@ document.addEventListener("DOMContentLoaded", async () => {
   $("#since").addEventListener("change", (e) => { ui.since = e.target.value; loadCatchUp(); });
   $("#back").addEventListener("change", (e) => { ui.back = e.target.value; loadCatchUp(); });
   $("#catchup-form").addEventListener("submit", (e) => e.preventDefault());
-  await loadProjects();
-  const first = ui.projects.find((p) => p.accessible);
-  if (first) await selectProject(first.project_id);
+  const role = storedRole();
+  if (role) await enter(role);
+  else showGate();
 });

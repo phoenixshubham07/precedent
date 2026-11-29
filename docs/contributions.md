@@ -43,8 +43,9 @@ Commit history is the detailed record of who did what.
 
 | Font | License | Source |
 |---|---|---|
-| Source Serif 4 (Adobe) | SIL OFL 1.1 | Fontsource; licence text in `src/precedent/web/fonts/` |
-| IBM Plex Sans, IBM Plex Mono (IBM) | SIL OFL 1.1 | Fontsource; licence text in `src/precedent/web/fonts/` |
+| Space Grotesk (Florian Karsten) | SIL OFL 1.1 | Fontsource variable; licence text in `src/precedent/web/fonts/` |
+| Inter (Rasmus Andersson) | SIL OFL 1.1 | Fontsource variable; licence text in `src/precedent/web/fonts/` |
+| JetBrains Mono (JetBrains) | SIL OFL 1.1 | Fontsource variable; licence text in `src/precedent/web/fonts/` |
 
 ## Tools and services
 

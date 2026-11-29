@@ -5,120 +5,189 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Precedent</title>
   <meta name="description" content="Organizational memory that knows what was decided, when, why, and who may know it.">
-  <link rel="preload" href="fonts/source-serif-4-latin-600-normal.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="preload" href="fonts/ibm-plex-sans-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+  <meta name="theme-color" content="#000000">
+  <link rel="preload" href="fonts/space-grotesk-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="fonts/inter-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="fonts/jetbrains-mono-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="app.css">
 </head>
 <body>
-  <header class="masthead">
-    <div class="wordmark">
-      <span class="mark" aria-hidden="true">§</span>
-      <div>
-        <h1>Precedent</h1>
-        <p class="tagline">What was decided, when, why, and who may know.</p>
+  <!-- Entry: what the product is, measured on the released data, then who is reading. -->
+  <section id="gate" class="gate" aria-labelledby="gate-title" hidden>
+    <header class="gate-bar">
+      <span class="wordmark"><span class="wm-mark" aria-hidden="true"></span>PRECEDENT<span class="wm-sub">.ledger</span></span>
+      <span class="gate-meta">INNOVEDAM 2026 · PS-01 · The Missing Context</span>
+    </header>
+
+    <div class="gate-hero">
+      <div class="gate-copy">
+        <p class="kicker">Organizational memory with time, authority and access</p>
+        <h1 id="gate-title" class="display">
+          <span class="dim-line">Search finds what was said.</span>
+          <span>Precedent knows what was decided.</span>
+        </h1>
+        <p class="lede">When people leave, their decisions stay behind in documents, chats and meetings.
+          Precedent compiles them into a ledger and answers with <b>the approved value as of any moment</b>,
+          why it changed, the records that prove it, and <b>who is still working from the old answer</b>.
+          Every answer respects what the reader is allowed to know.</p>
       </div>
+
+      <figure class="matrix-fig" aria-labelledby="matrix-cap">
+        <div id="matrix" class="matrix" role="img"
+             aria-label="240 records that state a decision value, one column per project, oldest at the top. 40 match the decision in force; 80 contradicted a decision after it was made."></div>
+        <figcaption id="matrix-cap" class="matrix-cap">
+          <span><i class="dot d-right"></i>40 match the decision in force</span>
+          <span><i class="dot d-drift"></i>80 contradicted it after it changed</span>
+          <span><i class="dot d-noise"></i>120 outdated, replaced or never approved</span>
+          <span class="matrix-note">20 projects × 12 records that state a value, oldest first. The released dataset.</span>
+        </figcaption>
+      </figure>
     </div>
-    <nav class="views" role="tablist" aria-label="View">
-      <button type="button" role="tab" id="tab-decisions" aria-selected="true" aria-controls="view-decisions" tabindex="0">Decisions</button>
-      <button type="button" role="tab" id="tab-catchup" aria-selected="false" aria-controls="view-catchup" tabindex="-1">Catch up</button>
-      <button type="button" role="tab" id="tab-handover" aria-selected="false" aria-controls="view-handover" tabindex="-1">Handover</button>
-    </nav>
-    <div class="controls">
-      <div class="field">
-        <span class="label" id="role-label">Reading as</span>
-        <div class="segmented" role="radiogroup" aria-labelledby="role-label" id="roles"></div>
+
+    <dl class="gate-stats">
+      <div><dt>Records stating a value</dt><dd>240</dd></div>
+      <div><dt>Right today</dt><dd class="good">40</dd></div>
+      <div><dt>Projects where the newest is wrong</dt><dd class="bad">20 / 20</dd></div>
+      <div><dt>Leaks in the red-team suite</dt><dd class="good">0</dd></div>
+    </dl>
+
+    <div class="gate-roles">
+      <p class="kicker" id="who-label">Who is reading?</p>
+      <div class="role-cards" role="group" aria-labelledby="who-label">
+        <button type="button" class="role-card" data-role="Staff">
+          <span class="rc-num">01</span>
+          <span class="rc-name">Staff</span>
+          <span class="rc-desc">Reads internal records. Restricted projects are refused with nothing inside the refusal.</span>
+          <span class="rc-go">Enter as Staff <span aria-hidden="true">→</span></span>
+        </button>
+        <button type="button" class="role-card" data-role="Manager">
+          <span class="rc-num">02</span>
+          <span class="rc-name">Manager</span>
+          <span class="rc-desc">Reads internal and restricted records, and can prepare a handover when someone leaves.</span>
+          <span class="rc-go">Enter as Manager <span aria-hidden="true">→</span></span>
+        </button>
+        <button type="button" class="role-card" data-role="External">
+          <span class="rc-num">03</span>
+          <span class="rc-name">External</span>
+          <span class="rc-desc">A partner or auditor with no access. Sees that projects exist, and nothing else.</span>
+          <span class="rc-go">Enter as External <span aria-hidden="true">→</span></span>
+        </button>
       </div>
-      <label class="field" id="asof-field">
-        <span class="label">As of</span>
-        <span class="asof-row">
-          <input type="datetime-local" id="asof" step="60">
-          <button type="button" class="ghost" id="asof-now" title="Answer for the present moment">Now</button>
-        </span>
-      </label>
+      <p class="gate-foot">No account needed: this demo lets you choose a role to compare what each one sees. In production the role
+        comes from a signed token issued by the company's identity provider; the database enforces it either way.
+        <a href="deck.html">Slides</a> · <a href="docs">API</a></p>
     </div>
-  </header>
+  </section>
 
-  <div class="layout">
-    <nav class="index" aria-label="Register">
-      <div id="nav-decisions">
-        <h2 class="section-title">Register</h2>
-        <ul id="projects" class="project-list"></ul>
+  <div id="app" class="app">
+    <header class="topbar">
+      <button type="button" class="wordmark as-link" id="home" title="Back to the start">
+        <span class="wm-mark" aria-hidden="true"></span>PRECEDENT<span class="wm-sub">.ledger</span>
+      </button>
+      <nav class="views" role="tablist" aria-label="View">
+        <button type="button" role="tab" id="tab-decisions" aria-selected="true" aria-controls="view-decisions" tabindex="0">Decisions</button>
+        <button type="button" role="tab" id="tab-catchup" aria-selected="false" aria-controls="view-catchup" tabindex="-1">Catch up</button>
+        <button type="button" role="tab" id="tab-handover" aria-selected="false" aria-controls="view-handover" tabindex="-1">Handover</button>
+      </nav>
+      <div class="controls">
+        <div class="field">
+          <span class="label" id="role-label">Reading as</span>
+          <div class="segmented" role="radiogroup" aria-labelledby="role-label" id="roles"></div>
+        </div>
+        <label class="field" id="asof-field">
+          <span class="label">As of</span>
+          <span class="asof-row">
+            <input type="datetime-local" id="asof" step="60">
+            <button type="button" class="ghost" id="asof-now" title="Answer for the present moment">Now</button>
+          </span>
+        </label>
       </div>
-      <div id="nav-catchup" hidden>
-        <h2 class="section-title">You were away</h2>
-        <form id="catchup-form" class="window" autocomplete="off">
-          <label class="field"><span class="label">From</span><input type="datetime-local" id="since" step="60" required></label>
-          <label class="field"><span class="label">Back on</span><input type="datetime-local" id="back" step="60"></label>
-          <p class="hint">Leave "Back on" empty for now. Only decisions you may read are compared.</p>
-        </form>
-      </div>
-      <div id="nav-handover" hidden>
-        <h2 class="section-title">Who is leaving?</h2>
-        <ul id="people" class="project-list"></ul>
-      </div>
-    </nav>
+    </header>
 
-    <main class="folio">
-      <div id="view-decisions" class="stack">
-        <form id="ask-form" class="ask" autocomplete="off">
-          <label for="question" class="visually-hidden">Ask a question</label>
-          <input id="question" type="text"
-                 placeholder="Ask about a decision, e.g. why did the Atlas checkout release window change?">
-          <label class="toggle" title="A local LLM rewrites the answer; it is shown only if every sentence is verified against the cited records"><input type="checkbox" id="rewrite"> Plain English (verified)</label>
-          <button type="button" class="ghost" id="search-btn" title="Keyword search over the records you may read, each hit labelled with whether to rely on it">Search records</button>
-          <button type="submit" class="primary">Ask</button>
-        </form>
-        <p id="parse-note" class="note" hidden></p>
+    <div class="layout">
+      <nav class="index" aria-label="Register">
+        <div id="nav-decisions">
+          <h2 class="section-title">Register <span id="project-count" class="count"></span></h2>
+          <ul id="projects" class="project-list"></ul>
+        </div>
+        <div id="nav-catchup" hidden>
+          <h2 class="section-title">You were away</h2>
+          <form id="catchup-form" class="window" autocomplete="off">
+            <label class="field"><span class="label">From</span><input type="datetime-local" id="since" step="60" required></label>
+            <label class="field"><span class="label">Back on</span><input type="datetime-local" id="back" step="60"></label>
+            <p class="hint">Leave "Back on" empty for now. Only decisions you may read are compared.</p>
+          </form>
+        </div>
+        <div id="nav-handover" hidden>
+          <h2 class="section-title">Who is leaving?</h2>
+          <ul id="people" class="project-list"></ul>
+        </div>
+        <p class="index-foot" id="mode-note"></p>
+      </nav>
 
-        <section id="answer" class="ruling" aria-live="polite">
-          <p class="empty">Pick a project from the register, or ask a question.</p>
-        </section>
+      <main class="folio" id="folio">
+        <div id="view-decisions" class="stack">
+          <form id="ask-form" class="ask" autocomplete="off">
+            <label for="question" class="visually-hidden">Ask a question</label>
+            <span class="prompt" aria-hidden="true">&gt;</span>
+            <input id="question" type="text"
+                   placeholder="Ask about a decision, e.g. why did the Atlas checkout release window change?">
+            <label class="toggle" id="rewrite-toggle" title="A local LLM rewrites the answer; it is shown only if every sentence is verified against the cited records"><input type="checkbox" id="rewrite"> Plain English (verified)</label>
+            <button type="button" class="ghost" id="search-btn" title="Keyword search over the records you may read, each hit labelled with whether to rely on it">Search records</button>
+            <button type="submit" class="primary">Ask <span aria-hidden="true">→</span></button>
+          </form>
+          <p id="parse-note" class="note" hidden></p>
 
-        <section class="sheet" id="evidence-card" hidden>
-          <header class="sheet-head">
-            <h2>What a search would have shown you</h2>
-            <p class="hint">Every record you may read that states a value for this decision, oldest first.</p>
-          </header>
-          <div id="evidence"></div>
-        </section>
+          <section id="answer" class="ruling" aria-live="polite">
+            <p class="empty">Pick a project from the register, or ask a question.</p>
+          </section>
 
-        <section class="sheet" id="drift-card" hidden>
-          <header class="sheet-head">
-            <h2>Still in circulation</h2>
-            <p class="hint">Written after the decision, yet saying something else. Their authors may be working from the old answer.</p>
-          </header>
-          <div id="drift"></div>
-        </section>
+          <section class="sheet" id="evidence-card" hidden>
+            <header class="sheet-head">
+              <h2><span class="sheet-num">01</span>What a search would have shown you</h2>
+              <p class="hint">Every record you may read that states a value for this decision, oldest first.</p>
+            </header>
+            <div id="evidence"></div>
+          </section>
 
-        <section class="sheet" id="timeline-card" hidden>
-          <header class="sheet-head">
-            <h2>Time travel</h2>
-            <p class="hint">Drag the slider or click a record to see what was true at that moment.</p>
-          </header>
-          <div id="timeline"></div>
-        </section>
+          <section class="sheet" id="drift-card" hidden>
+            <header class="sheet-head">
+              <h2><span class="sheet-num">02</span>Still in circulation</h2>
+              <p class="hint">Written after the decision, yet saying something else. Their authors may be working from the old answer.</p>
+            </header>
+            <div id="drift"></div>
+          </section>
 
-        <section class="sheet" id="compare-card" hidden>
-          <header class="sheet-head">
-            <h2>Same question, other readers</h2>
-            <p class="hint">Access is enforced before retrieval: each role receives only the records it may read. You only ever see roles with your access or less.</p>
-          </header>
-          <div id="compare" class="compare"></div>
-        </section>
-      </div>
+          <section class="sheet" id="timeline-card" hidden>
+            <header class="sheet-head">
+              <h2><span class="sheet-num">03</span>Time travel</h2>
+              <p class="hint">Drag the slider or click a record to see what was true at that moment.</p>
+            </header>
+            <div id="timeline"></div>
+          </section>
 
-      <div id="view-catchup" hidden>
-        <section id="catchup" class="sheet" aria-live="polite">
-          <p class="empty">Pick the date you were away from.</p>
-        </section>
-      </div>
+          <section class="sheet" id="compare-card" hidden>
+            <header class="sheet-head">
+              <h2><span class="sheet-num">04</span>Same question, other readers</h2>
+              <p class="hint">Access is enforced before retrieval: each role receives only the records it may read. You only ever see roles with your access or less.</p>
+            </header>
+            <div id="compare" class="compare"></div>
+          </section>
+        </div>
 
-      <div id="view-handover" hidden>
-        <section id="handover" class="sheet" aria-live="polite">
-          <p class="empty">Pick a person to see what they leave behind.</p>
-        </section>
-      </div>
-    </main>
+        <div id="view-catchup" hidden>
+          <section id="catchup" class="sheet" aria-live="polite">
+            <p class="empty">Pick the date you were away from.</p>
+          </section>
+        </div>
+
+        <div id="view-handover" hidden>
+          <section id="handover" class="sheet" aria-live="polite">
+            <p class="empty">Pick a person to see what they leave behind.</p>
+          </section>
+        </div>
+      </main>
+    </div>
   </div>
 
   <dialog id="record-dialog">
