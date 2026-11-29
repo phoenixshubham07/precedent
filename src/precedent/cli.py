@@ -369,6 +369,35 @@ def _cmd_ml_eval_verifier(args: argparse.Namespace) -> int:
     return 0
 
 
+def _cmd_ml_eval_rewrite(args: argparse.Namespace) -> int:
+    from pathlib import Path
+
+    from precedent.ml.verify import Verifier, llm_rewrite
+    from precedent.ml.verify_eval import evaluate_rewrites
+
+    corpus, ledger = _build(args.dataset)
+    report = evaluate_rewrites(
+        corpus,
+        ledger,
+        Verifier(args.verifier),
+        lambda text, value: llm_rewrite(text, args.ollama_url, args.model, approved_value=value),
+    )
+    out = Path(args.out)
+    out.parent.mkdir(parents=True, exist_ok=True)
+    out.write_text(json.dumps(report, indent=2), encoding="utf-8")
+    n = report["n"]
+    print(f"rewrites shown (verified): {report['verified']}/{n}")
+    print(f"verbatim copies:           {report['verbatim']}/{n}")
+    print(
+        f"seconds per rewrite:       median {report['median_seconds']}, max {report['max_seconds']}"
+    )
+    for r in report["rows"]:
+        if not r["verified"]:
+            print(f"  withheld {r['project_id']} ({r['kind']}): {r['reason']}")
+    print(f"\nrows: {out}")
+    return 0
+
+
 def _cmd_ml_baseline(args: argparse.Namespace) -> int:
     from pathlib import Path
 
@@ -546,6 +575,16 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--out", default="runs/verifier/eval.json")
     p.add_argument("--dataset")
     p.set_defaults(func=_cmd_ml_eval_verifier)
+
+    p = mlsub.add_parser(
+        "eval-rewrite", help="rephrase every answered case with a local LLM and verify it"
+    )
+    p.add_argument("--ollama-url", default="http://localhost:11434")
+    p.add_argument("--model", default="qwen3:4b")
+    p.add_argument("--verifier", default="models/hf/hhem-2.1-open")
+    p.add_argument("--out", default="runs/rewrite/eval.json")
+    p.add_argument("--dataset")
+    p.set_defaults(func=_cmd_ml_eval_rewrite)
 
     p = mlsub.add_parser("baseline", help="score a typical RAG pipeline against Precedent")
     p.add_argument("--dataset")

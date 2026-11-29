@@ -84,24 +84,36 @@ class VerifiedRewrite:
     reason: str = ""
 
 
-REWRITE_PROMPT = """Rewrite the ANSWER below for an employee, in plain friendly English.
-Rules: use only facts stated in the ANSWER; keep every value, date and record ID exactly;
-do not add advice, opinions or new facts; at most four sentences. Reply with the rewrite only.
+# Measured on all 20 projects (docs/evaluation.md): this wording plus a JSON-schema reply is
+# verified 20/20 at a median 1.4 s. A free-text reply let Qwen3 reason first (17-37 s), and a
+# worked example made it copy the example's facts onto 12 of 20 projects (all rejected).
+REWRITE_PROMPT = """Say this decision in plain words for a colleague, in two or three sentences.
+Start with the project name. Do not start with "As of".
+Use only facts below. Keep every value, date and record ID exactly as written.
+Add nothing else: no new times, advice or opinions.
 {value_rule}
-ANSWER:
-{answer}
-/no_think"""
+
+{answer}"""
+
+REWRITE_SCHEMA = {
+    "type": "object",
+    "properties": {"rewrite": {"type": "string"}},
+    "required": ["rewrite"],
+}
 
 
 def llm_rewrite(
     answer: str,
     ollama_url: str = "http://localhost:11434",
     model: str = "qwen3:4b",
-    timeout: float = 120,
+    timeout: float = 60,
     approved_value: str | None = None,
 ) -> str:
+    """One rephrasing of `answer` by a local model through Ollama. The reply is constrained
+    to a JSON schema: that keeps reasoning models from thinking out loud first, which is
+    what made free-text replies slow. Callers must still verify the result."""
     value_rule = (
-        f'The approved value is "{approved_value}": write it exactly like that.\n'
+        f'The approved value is "{approved_value}": write it exactly like that.'
         if approved_value
         else ""
     )
@@ -111,16 +123,31 @@ def llm_rewrite(
             "model": model,
             "stream": False,
             "think": False,
+            "format": REWRITE_SCHEMA,
             "messages": [{"role": "user", "content": prompt}],
-            "options": {"temperature": 0.2, "seed": 1},
+            "options": {"temperature": 0.2, "seed": 1, "num_predict": 320},
         }
     ).encode()
     req = urllib.request.Request(
         f"{ollama_url}/api/chat", data=body, headers={"content-type": "application/json"}
     )
     with urllib.request.urlopen(req, timeout=timeout) as resp:
-        text = json.loads(resp.read())["message"]["content"]
-    return strip_reasoning(text)
+        content = json.loads(resp.read())["message"]["content"]
+    return parse_rewrite(content)
+
+
+def parse_rewrite(content: str) -> str:
+    """The `rewrite` field of a schema-constrained reply; plain text (a model or server that
+    ignored the schema) is accepted after removing any reasoning trace."""
+    text = strip_reasoning(content)
+    try:
+        data = json.loads(text)
+    except json.JSONDecodeError:
+        return text
+    if isinstance(data, dict):
+        value = data.get("rewrite")
+        return value.strip() if isinstance(value, str) else ""
+    return text
 
 
 def strip_reasoning(text: str) -> str:
@@ -133,8 +160,8 @@ def strip_reasoning(text: str) -> str:
 
 NEGATION = re.compile(
     r"\b(not|never|unapproved|un-approved|outdated|old|previous|previously|earlier|replaced|"
-    r"replacing|superseded|instead of|rather than|no longer|was rejected|rejected|stale|"
-    r"changed from|switched from|moved from|used to|formerly|before)\b",
+    r"replace|replaces|replacing|superseded|instead of|rather than|no longer|was rejected|"
+    r"rejected|stale|changed from|switched from|moved from|used to|formerly|before)\b",
     re.IGNORECASE,
 )
 

@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import os
 import threading
+import time
 from collections.abc import AsyncIterator, Callable
 from contextlib import asynccontextmanager
 from datetime import datetime
@@ -158,9 +159,12 @@ def _rewrite_block(a: Answer, corpus: Corpus) -> dict[str, Any]:
     from precedent.ml.verify import facts_from_state, llm_rewrite, verify_rewrite
 
     model = os.environ.get("PRECEDENT_REWRITE_MODEL", "qwen3:4b")
+    # The model rephrases only the core (decision, what it replaced, why, sources); the lists
+    # of unapproved and outdated values stay structured on screen and are never rephrased.
+    started = time.perf_counter()
     try:
         text = llm_rewrite(
-            a.text,
+            compose(a.state, full=False),
             os.environ.get("PRECEDENT_OLLAMA_URL", OLLAMA_URL),
             model,
             approved_value=a.state.current.value if a.state.current else None,
@@ -179,6 +183,7 @@ def _rewrite_block(a: Answer, corpus: Corpus) -> dict[str, Any]:
         "checks": v.checks,
         "model": model,
         "verifier": "HHEM-2.1-open + fact lock",
+        "seconds": round(time.perf_counter() - started, 2),
     }
 
 

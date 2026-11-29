@@ -143,8 +143,10 @@ def _fmt(dt: datetime) -> str:
     return dt.strftime("%Y-%m-%d %H:%M")
 
 
-def compose(state: DecisionState) -> str:
-    """Deterministic, source-cited answer text for a resolved state."""
+def compose(state: DecisionState, full: bool = True) -> str:
+    """Deterministic, source-cited answer text for a resolved state. With `full=False` the
+    lists of unapproved and outdated values are left out: that core is what a language model
+    may rephrase, while the lists stay structured on screen."""
     s, name = state, f"{state.project_name} ({state.project_id})"
     attr = s.attribute or "decision"
 
@@ -186,10 +188,10 @@ def compose(state: DecisionState) -> str:
         parts.append(f"Rationale: {s.rationale}.")
     sources = ", ".join(s.primary_sources)
     parts.append(f"Sources: {sources}.")
-    if s.alternatives:
+    if full and s.alternatives:
         alts = "; ".join(f"{a.value} ({', '.join(a.record_ids[:4])})" for a in s.alternatives)
         parts.append(f"Not approved, do not act on: {alts}.")
-    if s.stale:
+    if full and s.stale:
         old = "; ".join(f"{m.value} ({', '.join(m.record_ids[:4])})" for m in s.stale)
         parts.append(f"Outdated values still repeated: {old}.")
     if s.contradicting_confirmations:

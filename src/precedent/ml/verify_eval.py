@@ -17,13 +17,15 @@ A good verifier accepts the faithful sentences and rejects the rest.
 from __future__ import annotations
 
 import random
+import time
+from collections.abc import Callable
 from typing import Any
 
 from precedent.answer import compose
 from precedent.corpus import Corpus
 from precedent.ledger import Ledger, Status
 from precedent.ml.baseline import build_cases
-from precedent.ml.verify import Verifier, fact_lock, facts_from_state
+from precedent.ml.verify import Verifier, fact_lock, facts_from_state, verify_rewrite
 
 ACTORS = ["the CEO", "the finance director", "an external auditor", "the legal team"]
 
@@ -106,3 +108,52 @@ def evaluate(corpus: Corpus, ledger: Ledger, verifier: Verifier, threshold: floa
             for label in labels
         }
     return {"threshold": threshold, "table": table, "rows": rows}
+
+
+def evaluate_rewrites(
+    corpus: Corpus,
+    ledger: Ledger,
+    verifier: Verifier,
+    rewriter: Callable[[str, str | None], str],
+) -> dict:
+    """End to end: every answered case (current and historical) is rephrased by `rewriter`
+    and verified exactly as the API does. Reports how often the rewrite is shown, how often
+    it merely copies the answer, and how long the rewriter takes."""
+    rows = []
+    for case in build_cases(corpus, ledger):
+        if case.kind == "restricted":
+            continue
+        s = ledger.resolve(case.project_id, case.as_of, case.role)
+        if s.status is not Status.ANSWERED:
+            continue
+        core = compose(s, full=False)
+        started = time.perf_counter()
+        try:
+            text = rewriter(core, s.current.value if s.current else None)
+            error = ""
+        except Exception as exc:  # a failed call is a result, not a crash
+            text, error = "", type(exc).__name__
+        seconds = time.perf_counter() - started
+        evidence = [corpus.records[r].text for r in s.primary_sources if r in corpus.records]
+        v = verify_rewrite(compose(s), evidence, text, verifier, facts_from_state(s))
+        rows.append(
+            {
+                "project_id": case.project_id,
+                "kind": case.kind,
+                "core": core,
+                "rewrite": text,
+                "verified": v.verified,
+                "verbatim": " ".join(text.split()) == " ".join(core.split()),
+                "reason": v.reason if not error else f"rewriter error ({error})",
+                "seconds": round(seconds, 2),
+            }
+        )
+    times = sorted(r["seconds"] for r in rows)
+    return {
+        "n": len(rows),
+        "verified": sum(r["verified"] for r in rows),
+        "verbatim": sum(r["verbatim"] for r in rows),
+        "median_seconds": times[len(times) // 2] if times else None,
+        "max_seconds": times[-1] if times else None,
+        "rows": rows,
+    }
