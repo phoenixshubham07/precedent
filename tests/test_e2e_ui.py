@@ -370,6 +370,7 @@ def test_register_and_folio_scroll_independently(page):
             page.evaluate(f"getComputedStyle(document.querySelector('{pane}')).overflowY") == "auto"
         )
     assert page.evaluate("(e => e.scrollHeight > e.clientHeight)(document.querySelector('.folio'))")
-    page.evaluate("document.querySelector('.folio').scrollTop = 400")
+    page.evaluate("document.querySelector('.folio').scrollTo({top: 400, behavior: 'instant'})")
+    page.wait_for_timeout(100)
     assert page.evaluate("document.querySelector('.index').scrollTop") == 0
     assert page.evaluate("document.querySelector('.folio').scrollTop") > 0
