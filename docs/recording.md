@@ -221,7 +221,7 @@ These are the required deliverables from the Challenge Book:
 | Required | Minimum requirement | Where it is |
 |---|---|---|
 | Source repository | Runnable code and commit history from the event window | GitHub `phoenixshubham07/precedent` (renamed from `netrunners`; old links redirect). **The repo is private.** Make it public, or add the judges as collaborators, before you submit the link |
-| Working prototype | Local or hosted, with setup instructions, demoed on the released data | README → Quickstart; `.\scripts\demo.ps1`; container image on GHCR |
+| Working prototype | Local or hosted, with setup instructions, demoed on the released data | Live: https://precedent-black-omega.vercel.app (rules only); full stack: README → Quickstart, `.\scripts\demo.ps1`; container image on GHCR |
 | README / architecture | Scope, assumptions, data model, dependencies | [README](../README.md), [architecture.md](architecture.md), [data.md](data.md), [rules.md](rules.md), [decisions/](decisions/) |
 | Evaluation evidence | Normal and failure scenarios, metrics, limitations | [evaluation.md](evaluation.md); README → Results and Limitations |
 | Contribution and disclosure | Individual roles; third-party libraries, models, tools and reused code | [contributions.md](contributions.md) |

@@ -20,6 +20,9 @@ while you were away**. Every answer respects the asker's access rights, enforced
 Built by Team Netrunners for INNOVEDAM 2026, track **PS-01 "The Missing Context"**. All data is
 synthetic.
 
+**Live demo:** https://precedent-black-omega.vercel.app (hosted build: rules only, workbook backend; the full
+stack with PostgreSQL row-level security and the models runs locally, see Quickstart)
+
 **Links:** [repository](https://github.com/phoenixshubham07/precedent) ·
 [releases](https://github.com/phoenixshubham07/precedent/releases) ·
 [CI/CD runs](https://github.com/phoenixshubham07/precedent/actions) ·

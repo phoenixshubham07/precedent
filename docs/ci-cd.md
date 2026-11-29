@@ -64,3 +64,12 @@ After the repository is created on GitHub:
 
 - Protect `main`: require a pull request and require the CI jobs to pass.
 - If the repository is private, make the GHCR package visibility match.
+
+## Hosted demo (Vercel)
+
+https://precedent-black-omega.vercel.app is the Vercel project `precedent`, linked to this
+repository: every push to `main` deploys to production, and other branches get preview URLs.
+It runs `api/index.py` (web UI + API as one Python function) on the released workbook without
+a database or models. `precedent preflight --url https://precedent-black-omega.vercel.app
+--no-rewrite` checks it; the `deploy-vercel` job in `cd.yml` is an alternative that deploys from
+Actions and runs that preflight, and stays skipped unless the Vercel secrets are set.
