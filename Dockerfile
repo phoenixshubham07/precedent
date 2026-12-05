@@ -1,14 +1,14 @@
 # syntax=docker/dockerfile:1
 
 # ---- build stage: produce wheels only -------------------------------------
-FROM python:3.12-slim AS build
+FROM python:3.15-slim AS build
 WORKDIR /src
 COPY pyproject.toml README.md ./
 COPY src ./src
 RUN pip wheel --no-cache-dir --wheel-dir /wheels .
 
 # ---- runtime stage: no compilers, non-root -------------------------------
-FROM python:3.12-slim AS runtime
+FROM python:3.15-slim AS runtime
 
 LABEL org.opencontainers.image.title="precedent" \
       org.opencontainers.image.description="Organizational memory with time, authority and access awareness" \
